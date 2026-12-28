@@ -178,6 +178,17 @@ jobs:
           cp web/flutter_service_worker.js build/web/flutter_service_worker.js
           grep -q "self.registration.unregister" build/web/flutter_service_worker.js
 
+      - name: Optimize the web splash images
+        # شاشة التحميل اللي flutter_native_splash بيولّدها PNG: صورة الـ3x
+        # لوحدها ٤٣٥ كيلو، وبتتحمّل قبل أول رسم (وعلى الموبايل دي اللي
+        # بتتختار). التحويل لـWebP بينزّلها ٥٦ كيلو بنفس الشكل. القياس على
+        # محاكاة موبايل: التحميل البارد ٥٠٤٩ ← ٤٦٦٨ كيلو، والزيارة التانية
+        # ٥٣٨ ← ١٥٧ كيلو.
+        #
+        # مفيش كود تطبيق بيتغيّر: ده HTML/صور شاشة التحميل بس، والـPNG 1x
+        # بيفضل كـfallback للمتصفحات اللي مابتفكش WebP.
+        run: python3 ci/optimize_web_splash.py build/web
+
       - name: Fingerprint the app bundle
         # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
         # عميل فتح التطبيق قبل النشر كان بيفضل على الكود القديم لحد ما يعمل
@@ -228,8 +239,8 @@ jobs:
               print("index.html already preloads the app bundle")
               sys.exit(0)
           links = (
-              f'  <link rel="preload" as="script" href="main.{js_hash}.dart.js">\n'
-              f'  <link rel="preload" as="fetch" href="ck/{ck_ver}/chromium/canvaskit.wasm" crossorigin="anonymous">\n'
+              f'  <link rel="preload" as="script" href="main.{js_hash}.dart.js" fetchpriority="high">\n'
+              f'  <link rel="preload" as="fetch" href="ck/{ck_ver}/chromium/canvaskit.wasm" crossorigin="anonymous" fetchpriority="high">\n'
               f'  <link rel="preload" as="fetch" href="ck/{ck_ver}/chromium/canvaskit.js" crossorigin="anonymous">\n'
           )
           if '<base href="/">' not in html:
@@ -398,6 +409,17 @@ jobs:
           cp web/flutter_service_worker.js build/web/flutter_service_worker.js
           grep -q "self.registration.unregister" build/web/flutter_service_worker.js
           test -s build/web/flutter_service_worker.js
+
+      - name: Optimize the web splash images
+        # شاشة التحميل اللي flutter_native_splash بيولّدها PNG: صورة الـ3x
+        # لوحدها ٤٣٥ كيلو، وبتتحمّل قبل أول رسم (وعلى الموبايل دي اللي
+        # بتتختار). التحويل لـWebP بينزّلها ٥٦ كيلو بنفس الشكل. القياس على
+        # محاكاة موبايل: التحميل البارد ٥٠٤٩ ← ٤٦٦٨ كيلو، والزيارة التانية
+        # ٥٣٨ ← ١٥٧ كيلو.
+        #
+        # مفيش كود تطبيق بيتغيّر: ده HTML/صور شاشة التحميل بس، والـPNG 1x
+        # بيفضل كـfallback للمتصفحات اللي مابتفكش WebP.
+        run: python3 ci/optimize_web_splash.py build/web
 
       - name: Fingerprint the app bundle
         # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
