@@ -112,7 +112,9 @@ class BackupManifest extends Equatable {
 
     return BackupManifest(
       formatVersion: _int(json['format_version']),
-      registryVersion: _int(json['registry_version']),
+      // الملف بيتكتب وفيه الرقم دايماً؛ بنقبله ناقص كمان عشان رأس ملف مش
+      // ناقصش إلا حقل مش بيأثر على الاسترجاع ما يوقفش الاسترجاع كله.
+      registryVersion: _optionalInt(json['registry_version'], 1),
       mode: json['mode'] as String,
       companyId: json['company_id'] as String,
       companyName: json['company_name'] as String,
@@ -161,6 +163,9 @@ class BackupManifest extends Equatable {
     if (value is String) return int.parse(value);
     throw const FormatException('expected a number');
   }
+
+  static int _optionalInt(Object? value, int fallback) =>
+      value == null ? fallback : _int(value);
 
   /// Compared through the canonical JSON text so nested maps and lists compare
   /// by value instead of by identity.

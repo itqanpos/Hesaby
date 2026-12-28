@@ -18,6 +18,16 @@ Map<String, dynamic> _fixture() {
   return jsonDecode(raw) as Map<String, dynamic>;
 }
 
+/// The same contract as it is on the live database since 2026-12-20: coverage
+/// comes from the catalog (`coverage_source: catalog`) and the manifest no
+/// longer carries `registry_version`. Captured from a synthetic company.
+Map<String, dynamic> _liveFixture() {
+  final String raw = File(
+    'test/features/backup/fixtures/export_v2_live.json',
+  ).readAsStringSync();
+  return jsonDecode(raw) as Map<String, dynamic>;
+}
+
 void main() {
   group('BackupExport', () {
     test('reads the server manifest and payload', () {
@@ -125,6 +135,46 @@ void main() {
       expect(manifest.formatVersion, export.formatVersion);
       expect(manifest.createdAt.toUtc(),
           DateTime.utc(2026, 12, 10, 17, 21, 13, 104, 187));
+    });
+
+    test('reads the live response, which no longer sends registry_version',
+        () {
+      final BackupExport export = BackupExport.fromRpc(_liveFixture());
+
+      // التغطية بقت من الكتالوج يوم 2026-12-20 والدالة بطّلت تبعت
+      // registry_version. طلبه كان بيوقّع كل تصدير بنداء واحد برسالة
+      // «expected a number» والملف ما بيتكتبش، مع إن البيان نفسه سليم.
+      expect(export.registryVersion, 1);
+      expect(export.formatVersion, 2);
+      expect(export.mode, 'single-statement');
+      expect(export.companyName, 'QA Fresh 1557');
+      expect(export.rowCounts['products'], 2);
+      expect(export.tables['products']!.length, 2);
+      // الجداول الفاضية بتوصل قوايم فاضية، مش ناقصة.
+      expect(export.tables['sale_items'], isEmpty);
+      expect(export.rowCounts['sale_items'], 0);
+      expect(export.fingerprint['stock_movements']!['quantity'], 12);
+      expect(export.isPartial, isFalse);
+    });
+
+    test('the live response still turns into a file the restore can read', () {
+      final CompanyBackup backup =
+          BackupExport.fromRpc(_liveFixture()).toCompanyBackup(appVersion: 'x');
+
+      expect(backup.manifest.formatVersion, 2);
+      expect(backup.manifest.totalRows, 10);
+      expect(
+        backup.manifest.payloadSha256,
+        BackupCodec.checksumOf(backup.tables),
+      );
+      // الرقم لسه بيتكتب في الملف عشان المعاينة على السيرفر تقراه.
+      expect(backup.manifest.toJson()['registry_version'], 1);
+
+      // ورأس ملف قديم ناقص الحقل ده لسه بيفتح.
+      final Map<String, dynamic> header =
+          Map<String, dynamic>.from(backup.manifest.toJson())
+            ..remove('registry_version');
+      expect(BackupManifest.fromJson(header).registryVersion, 1);
     });
   });
 }
