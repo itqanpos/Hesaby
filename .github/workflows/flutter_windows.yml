@@ -104,17 +104,20 @@ jobs:
         # this run uploads; otherwise it grows by one zip per push to main.
         if: github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # نفس سبب flutter_apk.yml: الأصل بقى في الريبو العام itqanpos/releases،
+          # وGITHUB_TOKEN مابيكتبش في ريبو تاني.
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASES_REPO: itqanpos/releases
         shell: bash
         run: |
-          if gh release view windows-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release view windows-latest --repo "$GITHUB_REPOSITORY" \
+          if gh release view windows-latest --repo "$RELEASES_REPO" > /dev/null 2>&1; then
+            gh release view windows-latest --repo "$RELEASES_REPO" \
               --json assets --jq '.assets[].name' |
             while IFS= read -r asset; do
               [ -n "$asset" ] || continue
               echo "Removing old asset: $asset"
               gh release delete-asset windows-latest "$asset" \
-                --repo "$GITHUB_REPOSITORY" --yes
+                --repo "$RELEASES_REPO" --yes
             done
           else
             echo "No windows-latest release yet."
@@ -124,11 +127,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          repository: itqanpos/releases
+          token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: windows-latest
           name: "Hesabi for Windows (latest)"
           body: |
             **Build #${{ github.run_number }}**
-            **تحميل مباشر:** https://github.com/itqanpos/Hesaby/releases/download/windows-latest/hesabi-windows.zip
+            **تحميل مباشر:** https://github.com/itqanpos/releases/releases/download/windows-latest/hesabi-windows.zip
             - Commit: `${{ github.sha }}`
             - Built from: `${{ github.ref_name }}`
             - Target: Windows x64 desktop, release build

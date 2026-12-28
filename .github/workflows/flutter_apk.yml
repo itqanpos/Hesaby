@@ -760,9 +760,15 @@ jobs:
       - name: Recreate the "apk-latest" release
         # Only main publishes: a build from a branch must never replace the APK
         # people download.
+        #
+        # الـrelease بقى في ريبو الإصدارات العام itqanpos/releases، مش في الريبو
+        # ده، لأن ده هيتحول لخاص وتحميل الأصول منه هيطلب تسجيل دخول.
+        # GITHUB_TOKEN مابيقدرش يكتب في ريبو تاني، فالخطوة بتستخدم RELEASES_TOKEN
+        # (توكن بصلاحية Contents: write على itqanpos/releases).
         if: github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASES_REPO: itqanpos/releases
         run: |
           # The release is deleted and published again by the next step, so it
           # carries this build's date and is marked "Latest" on the releases
@@ -777,30 +783,33 @@ jobs:
           # فالخطوة تفشل، والنشر يتسكيب، ولينك التحميل يبقى 404.
           set -uo pipefail
 
-          if gh release view apk-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          if gh release view apk-latest --repo "$RELEASES_REPO" > /dev/null 2>&1; then
             echo "Deleting the previous apk-latest release (tag included)."
             # الفشل هنا مش قاتل: الخطوة اللي بعدها بتعمل الـrelease من الأول،
             # ولو الـrelease فضل موجود softprops بيحدّثه.
-            gh release delete apk-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+            gh release delete apk-latest --repo "$RELEASES_REPO" --yes --cleanup-tag || true
           else
             echo "No apk-latest release yet."
           fi
 
           # الـtag ممكن يفضل معلّق لو الحذف فشل في نصه. لو موجود بنمسحه، ولو مش
           # موجود (الحالة العادية) بنكمّل عادي.
-          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/apk-latest" > /dev/null 2>&1 || true
+          gh api --method DELETE "repos/$RELEASES_REPO/git/refs/tags/apk-latest" > /dev/null 2>&1 || true
           echo "apk-latest is clear; the next step publishes it fresh."
 
       - name: Publish to "apk-latest" release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          # الأصل العام، عشان لينك التحميل يفضل شغال بعد ما الريبو يبقى خاص.
+          repository: itqanpos/releases
+          token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: apk-latest
           name: "Hesabi APK - Latest (v${{ env.VERSION_NAME }})"
           body: |
             **Version:** v${{ env.VERSION_NAME }}+${{ env.VERSION_CODE }}
             **Build #${{ github.run_number }}**
-            **تحميل مباشر:** https://github.com/itqanpos/Hesaby/releases/download/apk-latest/hesabi.apk
+            **تحميل مباشر:** https://github.com/itqanpos/releases/releases/download/apk-latest/hesabi.apk
             - Commit: `${{ github.sha }}`
             - Built from: `${{ github.ref_name }}`
             - Signed with: the app's release key, SHA-256 `13:20:2B:F5:5B:32:E7:06:4F:42:C8:FC:FD:33:F1:09:62:5C:59:18:A7:C5:39:16:22:78:AF:E0:FC:D1:31:CD`
