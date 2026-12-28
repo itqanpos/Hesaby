@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/widgets/branch_required_view.dart';
 import '../../domain/purchase_status_labels.dart';
 import '../../../suppliers/domain/entities/supplier.dart';
 import '../../../suppliers/presentation/providers/supplier_providers.dart';
@@ -121,10 +122,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           }
 
           if (branchId == null) {
-            return const AppEmptyView(
-              icon: Icons.store_mall_directory_outlined,
-              title: 'لم يتم اختيار فرع',
-              message: 'اختر فرعًا من الصفحة الرئيسية لعرض فواتير الشراء.',
+            return const BranchRequiredView(
+              message:
+                  'فواتير الشراء بتتسجل لكل فرع لوحده — اختار الفرع اللي تشتغل عليه.',
             );
           }
 
@@ -407,10 +407,10 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       );
     }
     if (branchId == null) {
-      return const DeskErrorState(
-        icon: Icons.store_mall_directory_outlined,
-        title: 'لم يتم اختيار فرع',
-        message: 'اختر فرعًا من الصفحة الرئيسية لعرض فواتير الشراء.',
+      return const BranchRequiredView(
+        desktop: true,
+        message:
+            'فواتير الشراء بتتسجل لكل فرع لوحده — اختار الفرع اللي تشتغل عليه.',
       );
     }
 

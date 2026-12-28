@@ -24,6 +24,7 @@ import '../../../../shared/widgets/app_search_field.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/widgets/branch_required_view.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -304,10 +305,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           }
 
           if (branchId == null) {
-            return const AppEmptyView(
-              icon: Icons.store_mall_directory_outlined,
-              title: 'لم يتم اختيار فرع',
-              message: 'اختر فرعًا من الصفحة الرئيسية لعرض فواتير البيع.',
+            return const BranchRequiredView(
+              message:
+                  'فواتير البيع بتتعرض لكل فرع لوحده — اختار الفرع اللي تشتغل عليه.',
             );
           }
 

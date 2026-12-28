@@ -22,6 +22,7 @@ import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/widgets/branch_required_view.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../products/domain/entities/category.dart';
 import '../../../products/domain/entities/product.dart';
@@ -137,10 +138,8 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     if (branchId == null) {
       return AppShell(
         appBar: AppBar(title: const Text('مخزون الفرع')),
-        body: const AppEmptyView(
-          icon: Icons.store_mall_directory_outlined,
-          title: 'لم يتم اختيار فرع',
-          message: 'اختر فرعًا من الصفحة الرئيسية لعرض مخزونه.',
+        body: const BranchRequiredView(
+          message: 'المخزون بيتحسب لكل فرع لوحده — اختار الفرع اللي تشتغل عليه.',
         ),
       );
     }
