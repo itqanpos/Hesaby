@@ -1,6 +1,8 @@
 // lib/features/reports/presentation/widgets/desktop_report_view.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,6 +27,7 @@ class DesktopReportView extends ConsumerStatefulWidget {
   const DesktopReportView({
     super.key,
     required this.title,
+    this.onBack,
     required this.period,
     required this.onPeriodChanged,
     required this.document,
@@ -41,6 +44,10 @@ class DesktopReportView extends ConsumerStatefulWidget {
   });
 
   final String title;
+
+  /// زرار الرجوع على الديسكتوب: الشاشة هنا مالهاش AppBar، فالسهم بيلزمه
+  /// مكان في شريط الصفحة — نفس اللي في تفاصيل المندوب.
+  final VoidCallback? onBack;
   final ReportPeriod period;
   final ValueChanged<ReportPeriod> onPeriodChanged;
 
@@ -202,6 +209,15 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
             DesktopPageBar(
               title: widget.title,
               leading: <Widget>[
+                if (widget.onBack != null) ...<Widget>[
+                  IconButton(
+                    onPressed: widget.onBack,
+                    icon: const Icon(Icons.arrow_forward, size: 18),
+                    tooltip: 'رجوع',
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  const SizedBox(width: AppSpacing.s6),
+                ],
                 if (widget.showPeriod) ...<Widget>[
                   DesktopSegmented<ReportPeriodType>(
                     options: _presets,

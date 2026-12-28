@@ -43,3 +43,75 @@ class CustodyLedgerEntry {
     notes: m['notes'] as String?,
   );
 }
+
+/// حركة على بضاعة عهدة المندوب: القيمة بالتكلفة والرصيد بعدها.
+class CustodyStockMovement {
+  final String id;
+  final DateTime movedAt;
+  final String movementType;
+  final double quantity;
+  final double unitCost;
+  final double value;
+  final double balanceAfter;
+  final String? referenceType;
+  final String? notes;
+
+  const CustodyStockMovement({
+    required this.id,
+    required this.movedAt,
+    required this.movementType,
+    required this.quantity,
+    required this.unitCost,
+    required this.value,
+    required this.balanceAfter,
+    this.referenceType,
+    this.notes,
+  });
+
+  bool get isIncoming => quantity > 0;
+
+  String get typeLabel => switch (movementType) {
+        'transfer_in' => 'تحويل عهدة',
+        'transfer_out' => 'استرجاع عهدة',
+        'return_in' => 'مرتجع بضاعة',
+        'return_out' => 'استرجاع بضاعة',
+        'sale_out' => 'فاتورة بيع',
+        'adjustment_in' => 'تسوية إضافة',
+        'adjustment_out' => 'تسوية خصم',
+        'purchase_in' => 'شراء',
+        'opening_balance' => 'رصيد افتتاحي',
+        _ => movementType,
+      };
+
+  factory CustodyStockMovement.fromMap(Map<String, dynamic> m) =>
+      CustodyStockMovement(
+        id: m['movement_id'] as String,
+        movedAt:
+            DateTime.tryParse((m['moved_at'] as String?) ?? '')?.toLocal() ??
+                DateTime.now(),
+        movementType: (m['movement_type'] as String?) ?? '',
+        quantity: (m['quantity'] as num?)?.toDouble() ?? 0,
+        unitCost: (m['unit_cost'] as num?)?.toDouble() ?? 0,
+        value: (m['value'] as num?)?.toDouble() ?? 0,
+        balanceAfter: (m['balance_after'] as num?)?.toDouble() ?? 0,
+        referenceType: m['reference_type'] as String?,
+        notes: m['notes'] as String?,
+      );
+}
+
+/// ملخص تحصيل المندوب النهارده.
+class CustodyCollectionSummary {
+  final int customersCount;
+  final double collectionsTotal;
+
+  const CustodyCollectionSummary({
+    required this.customersCount,
+    required this.collectionsTotal,
+  });
+
+  factory CustodyCollectionSummary.fromMap(Map<String, dynamic> m) =>
+      CustodyCollectionSummary(
+        customersCount: (m['customers_count'] as num?)?.toInt() ?? 0,
+        collectionsTotal: (m['collections_total'] as num?)?.toDouble() ?? 0,
+      );
+}

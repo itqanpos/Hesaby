@@ -490,17 +490,20 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     setState(() => _isActing = true);
     try {
       await ref.read(salesProvider.notifier).confirmSale(sale.id);
-      if (!mounted) return;
-      showAppMessage(context, L10n.current.invoiceConfirmed);
     } on SaleException catch (error) {
       if (!mounted) return;
       _showError(context, error);
+      return;
     } on Object {
       if (!mounted) return;
       _showError(context, const SaleException(type: SalesFailureType.unknown));
+      return;
     } finally {
       if (mounted) setState(() => _isActing = false);
     }
+    // الفاتورة اتأكدت: الرسالة بره الـtry عشان مفيش بانر فشل على عملية نجحت.
+    if (!mounted) return;
+    showAppMessage(context, L10n.current.invoiceConfirmed);
   }
 
   /// حذف مسودة فاتورة نهائيًا — بتأكيد، وبرجوع للقايمة بعد الحذف.
@@ -533,19 +536,22 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     setState(() => _isActing = true);
     try {
       await ref.read(salesProvider.notifier).deleteDraft(sale.id);
-      if (!mounted) return;
-      showAppMessage(context, 'المسودة اتحذفت');
-      if (!widget.embedded) {
-        Navigator.of(context).maybePop();
-      }
     } on SaleException catch (error) {
       if (!mounted) return;
       setState(() => _isActing = false);
       _showError(context, error);
+      return;
     } on Object {
       if (!mounted) return;
       setState(() => _isActing = false);
       _showError(context, const SaleException(type: SalesFailureType.unknown));
+      return;
+    }
+    // المسودة اتحذفت: الرسالة والرجوع بعد الـtry.
+    if (!mounted) return;
+    showAppMessage(context, 'المسودة اتحذفت');
+    if (!widget.embedded) {
+      Navigator.of(context).maybePop();
     }
   }
 
@@ -580,17 +586,20 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     setState(() => _isActing = true);
     try {
       await ref.read(salesProvider.notifier).cancelSale(sale.id);
-      if (!mounted) return;
-      showAppMessage(context, L10n.current.invoiceCancelled);
     } on SaleException catch (error) {
       if (!mounted) return;
       _showError(context, error);
+      return;
     } on Object {
       if (!mounted) return;
       _showError(context, const SaleException(type: SalesFailureType.unknown));
+      return;
     } finally {
       if (mounted) setState(() => _isActing = false);
     }
+    // الفاتورة اتلغت: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, L10n.current.invoiceCancelled);
   }
 
   Future<void> _openReturnDialog(
@@ -1337,17 +1346,20 @@ class _ReturnsCard extends ConsumerWidget {
             returnId: saleReturn.id,
             saleId: saleReturn.saleId ?? sale.id,
           );
-      if (!context.mounted) return;
-      showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
       showAppMessage(context, returnFailureMessage(error.type),
           kind: AppMessageKind.error);
+      return;
     } on Object {
       if (!context.mounted) return;
       showAppMessage(context, L10n.current.couldNotCancelTheReturnTryAgain,
           kind: AppMessageKind.error);
+      return;
     }
+    // الإلغاء اتسجل: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, L10n.current.returnCancelled);
   }
 }
 

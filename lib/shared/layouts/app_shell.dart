@@ -17,6 +17,7 @@ import '../widgets/sync_status_indicator.dart';
 import 'app_navigation.dart';
 import 'app_top_bar.dart';
 import 'page_action.dart';
+import '../navigation/app_back.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -141,7 +142,7 @@ class AppShell extends ConsumerWidget {
       effectiveAppBar = AppTopBar.fromAppBar(
         bar,
         subtitle: appBarSubtitle,
-        leading: showBack ? BackButton(color: bar.foregroundColor) : bar.leading,
+        leading: showBack ? AppBackButton(color: bar.foregroundColor) : bar.leading,
         showMenuButton: allowDrawer && !showBack && bar.leading == null,
         pageActions: pageActions,
       );

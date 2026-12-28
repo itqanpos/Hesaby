@@ -442,13 +442,6 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         await notifier.confirmSale(saved.id);
       }
 
-      if (!mounted) {
-        return;
-      }
-      // رسالة نجاح قبل الرجوع: الحفظ كان بينجح ويسيب المستخدم على القايمة من
-      // غير أي تأكيد، فيفتكر إن الضغطة ماعملتش حاجة.
-      showAppMessage(context, andConfirm ? 'تم حفظ الفاتورة وتأكيدها' : 'تم حفظ المسودة');
-      Navigator.of(context).pop(true);
     } on SaleException catch (error) {
       if (!mounted) {
         return;
@@ -457,6 +450,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         _isSubmitting = false;
         _failureType = error.type;
       });
+      return;
     } on Object {
       if (!mounted) {
         return;
@@ -465,7 +459,18 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         _isSubmitting = false;
         _failureType = SalesFailureType.unknown;
       });
+      return;
     }
+
+    // الفاتورة اتحفظت (واتأكدت لو andConfirm). رسالة النجاح والرجوع بره
+    // الـtry: أي استثناء فيهم كان بيظهر كفشل على فاتورة اتحفظت فعلًا.
+    if (!mounted) {
+      return;
+    }
+    // رسالة نجاح قبل الرجوع: الحفظ كان بينجح ويسيب المستخدم على القايمة من
+    // غير أي تأكيد، فيفتكر إن الضغطة ماعملتش حاجة.
+    showAppMessage(context, andConfirm ? 'تم حفظ الفاتورة وتأكيدها' : 'تم حفظ المسودة');
+    Navigator.of(context).pop(true);
   }
 
   // ---------------------------------------------------------------------------

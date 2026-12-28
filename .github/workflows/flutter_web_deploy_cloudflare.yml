@@ -32,6 +32,9 @@ name: Flutter Web Deploy (Cloudflare Pages)
 # A pull request opened from a fork is skipped for the preview: its run gets no
 # repository secrets, so it could not deploy anywhere.
 
+# النشر التلقائي على push:main مقصود ومطلوب: اللي على hesaby.pages.dev لازم
+# يفضل مطابق لآخر main، وإلا حد يجرّب ويشوف نسخة قديمة من غير ما يعرف.
+# (التخفيف اللي اتعمل ٢٨ ديسمبر شمل APK/Windows/E2E بس، مش نشر الويب.)
 on:
   push:
     branches:
@@ -389,6 +392,15 @@ jobs:
           grep -q "ck/$CK_VER/" build/web/flutter_bootstrap.js
           mkdir -p "build/web/ck/$CK_VER"
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
+
+          # الـpreview كان بينشر `flutter_service_worker.js` **فاضي (0 بايت)**
+          # لأن `--pwa-strategy=none` بيطلّع الملف فاضي مش بيشيله. الملف الفاضي
+          # مالوش fetch handler فمابيوقفش التحميل، بس برضه **مابيلغيش** أي SW قديم
+          # مسجّل من نشر بريفيو أقدم — والمتصفح بيفضل يخدم أصول من الكاش والنتيجة
+          # شاشة تحميل واقفة. بننسخ نفس ستَب الإنتاج هنا كمان.
+          cp web/flutter_service_worker.js build/web/flutter_service_worker.js
+          grep -q "self.registration.unregister" build/web/flutter_service_worker.js
+          test -s build/web/flutter_service_worker.js
 
       - name: Fingerprint the app bundle
         # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي

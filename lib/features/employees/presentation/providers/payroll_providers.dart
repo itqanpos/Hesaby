@@ -17,6 +17,7 @@ import '../../domain/entities/employee_salary.dart';
 import '../../domain/payroll_calculator.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
+import '../../../../core/utils/post_commit.dart';
 
 // ---------------------------------------------------------------------------
 // Repositories
@@ -105,14 +106,14 @@ class AdvancesNotifier extends AsyncNotifier<List<EmployeeAdvance>> {
               notes: notes,
             );
     DataInvalidation.afterPayrollFromNotifier(ref);
-    await refresh();
+    await PostCommit.run('تحديث قايمة السلف', refresh);
     return created;
   }
 
   Future<void> delete(String advanceId) async {
     await ref.read(advanceRepositoryProvider).deleteAdvance(advanceId);
     DataInvalidation.afterPayrollFromNotifier(ref);
-    await refresh();
+    await PostCommit.run('تحديث قايمة السلف', refresh);
   }
 
   String _requireCompanyId() {
@@ -256,7 +257,7 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
       DataInvalidation.afterCashMovementFromNotifier(ref);
       ref.invalidate(advancesProvider);
     }
-    await refresh();
+    await PostCommit.run('تحديث قايمة المرتبات', refresh);
     return created;
   }
 
@@ -299,7 +300,7 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
               notes: notes,
               clearNotes: clearNotes,
             );
-    await refresh();
+    await PostCommit.run('تحديث قايمة المرتبات', refresh);
     return updated;
   }
 
@@ -323,7 +324,7 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
 
   Future<void> delete(String salaryId) async {
     await ref.read(salaryRepositoryProvider).deleteSalary(salaryId);
-    await refresh();
+    await PostCommit.run('تحديث قايمة المرتبات', refresh);
   }
 
   String _requireCompanyId() {

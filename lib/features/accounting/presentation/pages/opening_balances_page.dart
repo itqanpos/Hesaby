@@ -235,9 +235,6 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
         lines: lines,
         asOf: _asOf,
       );
-      if (mounted) {
-        setState(() => _saving = false);
-      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -245,6 +242,11 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
           _error = '$error';
         });
       }
+      return;
+    }
+    // الأرصدة الافتتاحية اترحلت: تحديث الواجهة بره الـtry.
+    if (mounted) {
+      setState(() => _saving = false);
     }
   }
 

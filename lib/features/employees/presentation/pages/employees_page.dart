@@ -9,7 +9,6 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/pages/members_page.dart';
-import '../../../custody/presentation/pages/custody_page.dart';
 import '../../../custody/presentation/providers/custody_providers.dart';
 import 'advances_page.dart';
 import 'salaries_page.dart';
@@ -19,7 +18,6 @@ import '../../domain/repositories/employee_repository.dart';
 import '../../domain/repositories/sales_rep_repository.dart';
 import '../providers/employee_providers.dart';
 import '../providers/sales_rep_providers.dart';
-import '../widgets/rep_targets_tab.dart';
 import '../widgets/employee_card_widgets.dart';
 import '../widgets/employee_form_sheet.dart';
 import '../widgets/employee_login_dialog.dart';
@@ -44,7 +42,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
 
   /// مؤشر تاب «الحضور» — مش شاشة جوه التاب، بيفتح راوته.
   /// ترتيب التابات بعد نقل الأعضاء/السلف/الرواتب جوه «الفريق».
-  static const int _tabsCount = 5;
+  static const int _tabsCount = 3;
 
   /// آخر تاب محتوى اتفتح، عشان نرجّع له بعد ما الحضور يتفتح.
 
@@ -121,12 +119,14 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     if (ok != true || !mounted) return;
     try {
       await ref.read(employeesProvider.notifier).delete(employee.id);
-      if (!mounted) return;
-      showAppMessage(context, 'تم حذف الموظف');
     } on EmployeeException catch (e) {
       if (!mounted) return;
       showAppMessage(context, employeeFailureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // الموظف اتحذف: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, 'تم حذف الموظف');
   }
 
   Future<void> _toggleActive(Employee employee) async {
@@ -135,12 +135,14 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             employeeId: employee.id,
             isActive: !employee.isActive,
           );
-      if (!mounted) return;
-      showAppMessage(context, employee.isActive ? 'تم تعطيل الموظف' : 'تم تفعيل الموظف');
     } on EmployeeException catch (e) {
       if (!mounted) return;
       showAppMessage(context, employeeFailureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // التعديل اتسجل: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, employee.isActive ? 'تم تعطيل الموظف' : 'تم تفعيل الموظف');
   }
 
   // ═══════════════════ المندوبون ═══════════════════
@@ -200,12 +202,14 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   Future<void> _toggleRepActive(SalesRep rep) async {
     try {
       await ref.read(salesRepsProvider.notifier).toggleActive(rep);
-      if (!mounted) return;
-      showAppMessage(context, rep.isActive ? 'تم تعطيل المندوب' : 'تم تفعيل المندوب');
     } on SalesRepException catch (e) {
       if (!mounted) return;
       showAppMessage(context, salesRepFailureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // التعديل اتسجل: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, rep.isActive ? 'تم تعطيل المندوب' : 'تم تفعيل المندوب');
   }
 
   // ═══════════════════ build ═══════════════════
@@ -233,14 +237,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   Tab(
                     text: 'الرواتب',
                     icon: Icon(Icons.account_balance_outlined, size: 18),
-                  ),
-                  Tab(
-                    text: 'الأهداف والعمولات',
-                    icon: Icon(Icons.flag_outlined, size: 18),
-                  ),
-                  Tab(
-                    text: 'العهدة',
-                    icon: Icon(Icons.inventory_2_outlined, size: 18),
                   ),
                 ],
               ),
@@ -281,9 +277,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       ),
       const AdvancesPage(embedded: true),
       const SalariesPage(embedded: true),
-      const RepTargetsTab(),
-      CustodyPage(onAddRep: _openRepForm),
         ];
+      // تاب «العهدة» اتشال: الصفحة نفسها بقت بند مستقل في الدرج
+      // («العهدة والمندوبين» → /custody)، فمفيش نسختين لنفس الشاشة.
+
 
   /// الديسكتوب مالوش AppBar (الشل بيخفيه)، فالتابات بتتبني هنا في شريط
   /// الصفحة. قبل كده مكانش فيه TabBar خالص على الديسكتوب، فالشاشة كانت
@@ -314,8 +311,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   ('members', 'الأعضاء'),
                   ('advances', 'السلف'),
                   ('salaries', 'الرواتب'),
-                  ('targets', 'الأهداف والعمولات'),
-                  ('custody', 'العهدة'),
                 ],
               ),
             ],
@@ -341,8 +336,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     'members',
     'advances',
     'salaries',
-    'targets',
-    'custody',
   ];
 
   // ═══════════════════ الديسكتوب ═══════════════════

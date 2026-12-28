@@ -22,6 +22,7 @@ import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// Detail page of a single stock-count session.
 ///
@@ -293,12 +294,14 @@ class _StockCountSessionDetailPageState
       await ref
           .read(stockCountItemsProvider(widget.sessionId).notifier)
           .setActual(itemId: item.id, actualQuantity: value);
-      if (!context.mounted) return;
-      showAppMessage(context, 'تم تسجيل الكمية الفعلية');
     } on InventoryException catch (error) {
       if (!context.mounted) return;
       showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
+      return;
     }
+    // الكمية اتسجلت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم تسجيل الكمية الفعلية');
   }
 
   Future<void> _confirmSession(
@@ -327,22 +330,28 @@ class _StockCountSessionDetailPageState
     );
     if (confirmed != true || !context.mounted) return;
 
+    final int count;
     try {
-      final int count = await ref
+      count = await ref
           .read(inventoryRepositoryProvider)
           .confirmStockCountSession(session.id);
+    } on InventoryException catch (error) {
+      if (!context.mounted) return;
+      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
+      return;
+    }
+    // الجلسة اتعمدت وحركات المخزون اتكتبت. التنضيف والرسالة والقفل بعد الـtry:
+    // فشلهم مش فشل للاعتماد، والكاشير كان بيعيده فتتكتب الحركات مرتين.
+    PostCommit.runSync('تحديث الجرد والمخزون بعد الاعتماد', () {
       ref.invalidate(stockCountSessionsProvider(
         const StockCountSessionsArgs(),
       ));
       ref.invalidate(stockCountSessionProvider(session.id));
       ref.invalidate(inventoryBalancesProvider(session.branchId));
-      if (!context.mounted) return;
-      showAppMessage(context, 'تم الاعتماد — $count حركة');
-      Navigator.of(context).pop();
-    } on InventoryException catch (error) {
-      if (!context.mounted) return;
-      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
-    }
+    });
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم الاعتماد — $count حركة');
+    Navigator.of(context).pop();
   }
 
   Future<void> _cancelSession(
@@ -374,17 +383,21 @@ class _StockCountSessionDetailPageState
       await ref
           .read(inventoryRepositoryProvider)
           .cancelStockCountSession(session.id);
+    } on InventoryException catch (error) {
+      if (!context.mounted) return;
+      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
+      return;
+    }
+    // الجلسة اتلغت: التنضيف والرسالة والقفل بعد الـtry.
+    PostCommit.runSync('تحديث قايمة الجرد بعد الإلغاء', () {
       ref.invalidate(stockCountSessionsProvider(
         const StockCountSessionsArgs(),
       ));
       ref.invalidate(stockCountSessionProvider(session.id));
-      if (!context.mounted) return;
-      showAppMessage(context, 'تم إلغاء الجلسة');
-      Navigator.of(context).pop();
-    } on InventoryException catch (error) {
-      if (!context.mounted) return;
-      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
-    }
+    });
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم إلغاء الجلسة');
+    Navigator.of(context).pop();
   }
 }
 

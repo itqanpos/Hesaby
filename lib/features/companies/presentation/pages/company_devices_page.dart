@@ -3,7 +3,6 @@ import 'dart:async';
 // lib/features/companies/presentation/pages/company_devices_page.dart
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
@@ -18,6 +17,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// شاشة إدارة أجهزة الشركة.
 ///
@@ -50,8 +50,8 @@ class CompanyDevicesPage extends ConsumerWidget {
         ),
       ],
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('الأجهزة')),
       body: RefreshIndicator(

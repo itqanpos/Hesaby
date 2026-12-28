@@ -164,10 +164,6 @@ class _SupplierPaymentSheetState
             reference: _nullIfEmpty(_referenceController.text),
             notes: _nullIfEmpty(_notesController.text),
           );
-
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-      showAppMessage(context, 'تم تسجيل الدفعة: ${AppFormatters.money(amount)}');
     } on SupplierPaymentException catch (error) {
       // Network error → fall back to the offline queue.
       if (error.type == SupplierPaymentFailureType.network) {
@@ -180,11 +176,26 @@ class _SupplierPaymentSheetState
         _isSubmitting = false;
         _failure = error.type;
       });
+      return;
     } on Object {
       // Unknown error → try to queue so the payment is not lost.
       if (!mounted) return;
       await _submitOffline(amount: amount);
+      return;
     }
+
+    // الدفعة اتسجلت في القاعدة. من هنا مفيش طابور أوفلاين ومفيش رسالة فشل:
+    // أي استثناء في الواجهة بعد الحفظ (pop أو رسالة) كان بيوصل للـcatch
+    // اللي فوق ويبعت الدفعة للطابور تاني، فبتتسجل مرتين على المورد.
+    if (!mounted) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    Navigator.of(context).pop(true);
+    showAppMessageWith(
+      messenger,
+      scheme,
+      'تم تسجيل الدفعة: ${AppFormatters.money(amount)}',
+    );
   }
 
   Future<void> _submitOffline({required double amount}) async {

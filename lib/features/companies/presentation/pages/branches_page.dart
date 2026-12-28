@@ -28,6 +28,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Branches management page.
 ///
@@ -62,8 +63,8 @@ class BranchesPage extends ConsumerWidget {
     if (contextState.currentCompany == null) {
       return AppShell(
         appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('الفروع')),
         body: contextState.isLoadingCompanies
@@ -82,11 +83,35 @@ class BranchesPage extends ConsumerWidget {
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
       appBar: desk ? null : AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('الفروع')),
-      body: PullToRefresh(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // على الديسكتوب مفيش AppBar، فالسهم بيلزمه مكان في أعلى الصفحة —
+          // نفس اللي في تفاصيل المندوب. مفيش أي تغيير تاني في التخطيط.
+          if (desk)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.s8,
+                top: AppSpacing.s4,
+              ),
+              child: Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () =>
+                        appBack(context, parent: AppRouter.settingsPath),
+                    icon: const Icon(Icons.arrow_forward, size: 18),
+                    tooltip: 'رجوع',
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(companyAllBranchesProvider);
           await ref.read(companyAllBranchesProvider.future);
@@ -251,6 +276,9 @@ class BranchesPage extends ConsumerWidget {
           );
         },
       ),
+            ),
+          ),
+        ],
       ),
     );
   }

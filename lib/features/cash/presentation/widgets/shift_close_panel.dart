@@ -65,8 +65,9 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
       _submitting = true;
       _error = null;
     });
+    Shift? closed;
     try {
-      final Shift closed = await submitShiftClose(
+      closed = await submitShiftClose(
         ref,
         shift: shift,
         countedCash: counted,
@@ -74,18 +75,20 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
             ? null
             : _notesController.text.trim(),
       );
-      if (!mounted) return;
-      _countedController.clear();
-      _notesController.clear();
-      setState(() => _submitting = false);
-      widget.onClosed?.call(closed);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _submitting = false;
         _error = closeShiftErrorMessage(e);
       });
+      return;
     }
+    // الوردية اتقفلت في القاعدة: تحديث الواجهة بعدين، مش جوه الـtry.
+    if (!mounted) return;
+    _countedController.clear();
+    _notesController.clear();
+    setState(() => _submitting = false);
+    widget.onClosed?.call(closed);
   }
 
   @override

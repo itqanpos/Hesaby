@@ -15,6 +15,7 @@ import '../../data/datasources/expense_remote_datasource.dart';
 import '../../data/repositories/expense_repository_impl.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expense_repository.dart';
+import '../../../../core/utils/post_commit.dart';
 
 final Provider<ExpenseRepository> expenseRepositoryProvider =
     Provider<ExpenseRepository>((ref) {
@@ -139,7 +140,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
             );
     // المصروف بيحرّك الخزنة وبيغيّر «المصروفات التشغيلية» في الأرباح والخسائر.
     DataInvalidation.afterExpenseFromNotifier(ref);
-    await refresh();
+    await PostCommit.run('تحديث قايمة المصروفات', refresh);
     _refreshTotals();
     return created;
   }
@@ -173,7 +174,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
             );
     // التعديل بيغيّر الإجمالي والأرباح زي الإضافة بالظبط.
     DataInvalidation.afterExpenseFromNotifier(ref);
-    await refresh();
+    await PostCommit.run('تحديث قايمة المصروفات', refresh);
     _refreshTotals();
     return updated;
   }
@@ -181,7 +182,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
   Future<void> delete(String expenseId) async {
     await ref.read(expenseRepositoryProvider).deleteExpense(expenseId);
     DataInvalidation.afterExpenseFromNotifier(ref);
-    await refresh();
+    await PostCommit.run('تحديث قايمة المصروفات', refresh);
     _refreshTotals();
   }
 

@@ -3,7 +3,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
@@ -21,6 +20,7 @@ import '../../domain/entities/company_subscription.dart';
 import '../providers/subscription_providers.dart';
 import 'renewal_plans_page.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 class MyAccountPage extends ConsumerStatefulWidget {
   const MyAccountPage({super.key});
@@ -52,8 +52,8 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
 
     return AppShell(
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('حسابي')),
       body: ListView(

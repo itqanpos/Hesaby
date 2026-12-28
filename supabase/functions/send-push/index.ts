@@ -160,7 +160,7 @@ async function accessToken(account: ServiceAccount): Promise<string> {
 /// never arrive. The two apps are hosted on different origins and share this
 /// function, so the token's app decides.
 function siteOrigin(app: string): string {
-  if (app === "rep") return "https://itqanpos.github.io/hesabi_sales_rep";
+  if (app === "rep") return "https://hesabi-rep.pages.dev";
   return "https://hesaby.pages.dev";
 }
 

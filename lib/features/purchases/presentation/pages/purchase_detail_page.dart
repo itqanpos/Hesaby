@@ -558,19 +558,12 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
     setState(() => _isActing = true);
     try {
       await ref.read(purchasesProvider.notifier).deleteDraft(purchase.id);
-      if (!context.mounted) {
-        return;
-      }
-      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-      final ColorScheme scheme = Theme.of(context).colorScheme;
-      // الصفحة دي بتعرض مسودة مش موجودة بعد الحذف، فالرجوع للقائمة أنضف.
-      context.pop();
-      showAppMessageWith(messenger, scheme, 'المسودة اتحذفت');
     } on PurchaseException catch (error) {
       if (!context.mounted) {
         return;
       }
       showPurchaseError(context, error);
+      return;
     } on Object {
       if (!context.mounted) {
         return;
@@ -579,11 +572,19 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         context,
         const PurchaseException(type: PurchaseFailureType.unknown),
       );
+      return;
     } finally {
       if (mounted) {
         setState(() => _isActing = false);
       }
     }
+    // المسودة اتحذفت: الرسالة والرجوع بعد الـtry.
+    if (!context.mounted) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    // الصفحة دي بتعرض مسودة مش موجودة بعد الحذف، فالرجوع للقائمة أنضف.
+    context.pop();
+    showAppMessageWith(messenger, scheme, 'المسودة اتحذفت');
   }
 
   Future<void> _confirm(BuildContext context, Purchase purchase) async {
@@ -618,15 +619,12 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       await ref
           .read(purchasesProvider.notifier)
           .confirmPurchase(purchase.id);
-      if (!context.mounted) {
-        return;
-      }
-      showAppMessage(context, 'تم تأكيد الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) {
         return;
       }
       showPurchaseError(context, error);
+      return;
     } on Object {
       if (!context.mounted) {
         return;
@@ -635,11 +633,15 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         context,
         const PurchaseException(type: PurchaseFailureType.unknown),
       );
+      return;
     } finally {
       if (mounted) {
         setState(() => _isActing = false);
       }
     }
+    // الفاتورة اتأكدت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم تأكيد الفاتورة');
   }
 
   Future<void> _cancel(BuildContext context, Purchase purchase) async {
@@ -674,15 +676,12 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       await ref
           .read(purchasesProvider.notifier)
           .cancelPurchase(purchase.id);
-      if (!context.mounted) {
-        return;
-      }
-      showAppMessage(context, 'تم إلغاء الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) {
         return;
       }
       showPurchaseError(context, error);
+      return;
     } on Object {
       if (!context.mounted) {
         return;
@@ -691,11 +690,15 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         context,
         const PurchaseException(type: PurchaseFailureType.unknown),
       );
+      return;
     } finally {
       if (mounted) {
         setState(() => _isActing = false);
       }
     }
+    // الفاتورة اتلغت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم إلغاء الفاتورة');
   }
 
   // ---------------------------------------------------------------------------

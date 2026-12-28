@@ -183,10 +183,6 @@
       "spacing": 7,
       "size": 3
     },
-    "lib/features/custody/presentation/pages/custody_page.dart": {
-      "spacing": 5,
-      "color": 1
-    },
     "lib/features/custody/presentation/pages/custody_requests_page.dart": {
       "spacing": 12,
       "color": 4
@@ -335,7 +331,7 @@
       "spacing": 1
     },
     "lib/features/reports/data/services/pdf_report_builder.dart": {
-      "spacing": 9,
+      "spacing": 8,
       "size": 14,
       "fontSize": 1
     },

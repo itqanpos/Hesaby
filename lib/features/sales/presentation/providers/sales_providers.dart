@@ -30,6 +30,7 @@ import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// عدد مرات فشل كروت شاشة الفواتير من آخر تحميل ناجح. بيتطبع في اللوج مع
 /// السبب، عشان «حصل تاني» يبقى معروف من غير مراقبة أخطاء.
@@ -153,7 +154,7 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
               longitude: longitude,
               creditLimit: creditLimit,
             );
-    await _reload();
+    await PostCommit.run('تحديث قايمة العملاء', _reload);
     return created;
   }
 
@@ -198,13 +199,13 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
               creditLimit: creditLimit,
               clearCreditLimit: clearCreditLimit,
             );
-    await _reload();
+    await PostCommit.run('تحديث قايمة العملاء', _reload);
     return updated;
   }
 
   Future<void> deleteCustomer(String customerId) async {
     await ref.read(customerRepositoryProvider).deleteCustomer(customerId);
-    await _reload();
+    await PostCommit.run('تحديث قايمة العملاء', _reload);
   }
 
   Future<CustomerPayment> recordPayment(
@@ -233,7 +234,7 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     // الخزنة و«آخر الحركات» لازم يتقرأوا من جديد — قبل كده كان التحصيل
     // بيسيب الشاشة على رقمها القديم لحد تحميل كامل.
     DataInvalidation.afterCashMovementFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث أرصدة العملاء', _reload);
     return payment;
   }
 
@@ -252,7 +253,7 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
               notes: notes,
             );
     _invalidateStatements();
-    await _reload();
+    await PostCommit.run('تحديث أرصدة العملاء', _reload);
     return adjustment;
   }
 
@@ -620,7 +621,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
           payments: payments,
         );
     ref.invalidate(saleItemsProvider(saleId));
-    await _reload();
+    await PostCommit.run('تحديث قايمة الفواتير', _reload);
     return updated;
   }
 
@@ -669,7 +670,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     await ref.read(salesRepositoryProvider).deleteDraft(saleId);
     ref.invalidate(saleItemsProvider(saleId));
     ref.invalidate(saleByIdProvider(saleId));
-    await _reload();
+    await PostCommit.run('تحديث قايمة الفواتير', _reload);
   }
 
   Future<Sale> cancelSale(String saleId) async {
@@ -683,7 +684,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     // Cancelling a confirmed invoice puts the stock back and reverses the cash,
     // so everything that shows either has to refetch.
     DataInvalidation.afterSaleFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث الفواتير والخزنة', _reload);
     return cancelled;
   }
 
@@ -759,7 +760,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
               notes: notes,
             );
     ref.invalidate(saleReturnsProvider(saleId));
-    await _reload();
+    await PostCommit.run('تحديث قايمة المرتجعات', _reload);
     return created;
   }
 
@@ -787,7 +788,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
             );
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider(saleId));
-    await _reload();
+    await PostCommit.run('تحديث قايمة المرتجعات', _reload);
     return updated;
   }
 
@@ -812,7 +813,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     // بيعتمد عليها، وRiverpod بيرمي «A provider cannot depend on itself».
     DataInvalidation.afterCashMovementFromNotifier(ref);
     ref.invalidate(saleByIdProvider(saleId));
-    await _reload();
+    await PostCommit.run('تحديث المرتجعات والخزنة', _reload);
     return confirmed;
   }
 
@@ -830,7 +831,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     // إلغاء مرتجع نقدي بيشيل حركة الخزنة، فالرصيد لازم يترجع زي ما كان.
     DataInvalidation.afterCashMovementFromNotifier(ref);
     if (saleId != null) ref.invalidate(saleByIdProvider(saleId));
-    await _reload();
+    await PostCommit.run('تحديث المرتجعات والخزنة', _reload);
     return cancelled;
   }
 
@@ -839,7 +840,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     await ref.read(returnsRepositoryProvider).deleteDraftReturn(returnId);
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider);
-    await _reload();
+    await PostCommit.run('تحديث قايمة المرتجعات', _reload);
   }
 
   String _requireCurrentCompanyId() {

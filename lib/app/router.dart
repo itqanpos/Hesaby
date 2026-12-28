@@ -684,7 +684,8 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.custodyName,
         builder: (BuildContext context, GoRouterState state) => const RoleGate(
           roles: teamPageRoles,
-          child: CustodyPage(),
+          // بند مستقل في الدرج: الصفحة بترسم شلها (عنوان + سطر الفرع).
+          child: CustodyPage(embedded: false),
         ),
       ),
       GoRoute(
