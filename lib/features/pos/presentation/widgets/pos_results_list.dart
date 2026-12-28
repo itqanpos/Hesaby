@@ -44,28 +44,12 @@ class PosResultsList extends ConsumerWidget {
     );
 
     // ✅ جلب المخزون
-    final String? companyId = ref.watch(
-      companyContextProvider.select(
-        (CompanyContextState s) => s.currentCompany?.id,
-      ),
-    );
     final String? branchId = ref.watch(
       companyContextProvider.select(
         (CompanyContextState s) => s.currentBranch?.id,
       ),
     );
 
-    // اسم المخزن اللي الرقم بيتقاس عليه — البادج بيقوله عشان صاحب المحل
-    // ما يقارنش رقم مخزن برقم فرع.
-    final String? warehouseName = (companyId == null || branchId == null)
-        ? null
-        : ref
-            .watch(posWarehouseProvider(
-              PosWarehouseScope(companyId: companyId, branchId: branchId),
-            ))
-            .valueOrNull
-            ?.selected
-            ?.name;
     final AsyncValue<Map<String, double>> stockAsync = branchId == null
         ? const AsyncData<Map<String, double>>(<String, double>{})
         : ref.watch(posStockMapProvider(branchId));
@@ -95,7 +79,6 @@ class PosResultsList extends ConsumerWidget {
           return _ProductList(
             products: products,
             unitNames: unitNames,
-            warehouseName: warehouseName,
             stockMap: stockMap,
             onTap: (Product p) => _handleProductTap(context, ref, p),
           );
@@ -118,7 +101,6 @@ class PosResultsList extends ConsumerWidget {
               product: product,
               unitName: unitName,
               stock: stockMap[product.id],
-              warehouseName: warehouseName,
               onTap: () => _handleProductTap(context, ref, product),
             );
           },
@@ -144,38 +126,26 @@ class PosResultsList extends ConsumerWidget {
 // ============================================================================
 
 class _StockBadge extends StatelessWidget {
-  const _StockBadge({required this.stock, this.warehouseName});
+  const _StockBadge({required this.stock});
 
   final double stock;
 
-  /// اسم المخزن اللي الرقم ده بيخصه. الرقم في البادج هو رصيد **المخزن**
-  /// المختار في نقطة البيع، مش رصيد الفرع اللي شاشة المخزون بتعرضه — والاسم
-  /// هنا بيقول الفرق ده للمستخدم بدل ما الرقمين يبانوا متناقضين.
-  final String? warehouseName;
-
   @override
   Widget build(BuildContext context) {
-    final String? wh = (warehouseName ?? '').trim().isEmpty
-        ? null
-        : warehouseName!.trim();
+    // الرقم بس: اسم المخزن كان واخد السطر كله على الموبايل وبيقطع باقي
+    // كلام الصف. المخزن نفسه ظاهر في السلكتور فوق نتايج البحث.
     final (Color bg, Color fg, String label) = stock <= 0
         ? (AppColors.dangerBg, AppColors.danger, L10n.current.out)
         : stock <= 10
             ? (
                 AppColors.cream,
                 AppColors.warning,
-                <String>[
-                  L10n.current.left(_formatQty(stock)),
-                  if (wh != null) wh,
-                ].join(' · ')
+                L10n.current.left(_formatQty(stock)),
               )
             : (
                 AppColors.chipOkBg,
                 AppColors.success,
-                <String>[
-                  L10n.current.available3(_formatQty(stock)),
-                  if (wh != null) wh,
-                ].join(' · ')
+                L10n.current.available3(_formatQty(stock)),
               );
 
     return Container(
@@ -212,14 +182,12 @@ class _ProductList extends StatelessWidget {
     required this.unitNames,
     required this.stockMap,
     required this.onTap,
-    this.warehouseName,
   });
 
   final List<Product> products;
   final Map<String, String> unitNames;
   final Map<String, double> stockMap;
   final ValueChanged<Product> onTap;
-  final String? warehouseName;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +255,7 @@ class _ProductList extends StatelessWidget {
                 const SizedBox(width: AppSpacing.s8),
                 // ✅ Stock badge
                 if (stock != null) ...<Widget>[
-                  _StockBadge(stock: stock, warehouseName: warehouseName),
+                  _StockBadge(stock: stock),
                   const SizedBox(width: AppSpacing.s6),
                 ],
                 Text(
@@ -323,13 +291,11 @@ class _ProductGridCard extends StatefulWidget {
     required this.unitName,
     required this.stock,
     required this.onTap,
-    this.warehouseName,
   });
 
   final Product product;
   final String? unitName;
   final double? stock;
-  final String? warehouseName;
   final VoidCallback onTap;
 
   @override
@@ -411,7 +377,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                   right: 4,
                   child: _StockBadge(
                       stock: widget.stock!,
-                      warehouseName: widget.warehouseName),
+                      ),
                 ),
             ],
           ),
