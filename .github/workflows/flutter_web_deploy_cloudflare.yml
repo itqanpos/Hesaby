@@ -178,6 +178,11 @@ jobs:
           cp web/flutter_service_worker.js build/web/flutter_service_worker.js
           grep -q "self.registration.unregister" build/web/flutter_service_worker.js
 
+      - name: Install WebP encoder
+        # رانر GitHub مش فيه cwebp ولا ImageMagick، والخطوة اللي بعده محتاجة واحد منهم.
+        # حزمة webp بتجيب cwebp وهي كفاية (٥ ميجا تقريبًا) وبتنزل مرة واحدة.
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends webp
+
       - name: Optimize the web splash images
         # شاشة التحميل اللي flutter_native_splash بيولّدها PNG: صورة الـ3x
         # لوحدها ٤٣٥ كيلو، وبتتحمّل قبل أول رسم (وعلى الموبايل دي اللي
