@@ -1,10 +1,14 @@
 # سياسة الدمج والنشر — ITQAN AI SOFTWARE
 
-آخر تحديث: 14 ديسمبر 2026
+آخر تحديث: 28 ديسمبر 2026
 
 ## 1. القاعدة الأولى
 
-`main` هو الإنتاج. أي دمج على main بينشر تلقائيًا على `hesaby.pages.dev` (Cloudflare Pages) وبس. `itqanpos.github.io/Hesaby` بقى صفحة تحويل لـ`hesaby.pages.dev`، مش نسخة تانية من التطبيق. مفيش دمج على main من غير موافقة صريحة من محمد.
+`main` هو الإنتاج. أي دمج على main بينشر تلقائيًا على `hesaby.pages.dev` (Cloudflare Pages) وبس — مفيش نسخة ويب تانية للتطبيق. مفيش دمج على main من غير موافقة صريحة من محمد.
+
+`itqanpos.github.io/Hesaby` (GitHub Pages) اتشال خلاص: الريبو بقى خاص، وPages بيتقفل مع الخصوصية. وركفلو `flutter_web_deploy.yml` اللي كان بينشر صفحة التحويل اتحذف. أي لينك قديم على الدومين ده مش شغال، والبديل هو `hesaby.pages.dev`.
+
+نسخة ويب المندوب على `hesabi-rep.pages.dev` (Cloudflare Pages كمان)، مش على GitHub Pages. وأصول الإصدارات (APK/Windows) على الريبو العام `itqanpos/releases` — مش على releases الريبو ده، لأن تحميل أصل من ريبو خاص بيطلب تسجيل دخول.
 
 ## 2. مين بيدمج
 
