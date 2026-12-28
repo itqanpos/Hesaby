@@ -93,12 +93,14 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     try {
       await ref.read(expensesProvider.notifier).delete(expense.id);
-      if (!mounted) return;
-      showAppMessage(context, 'تم حذف المصروف');
     } on ExpenseException catch (e) {
       if (!mounted) return;
       showAppMessage(context, _failureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // المصروف اتحذف: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, 'تم حذف المصروف');
   }
 
   @override

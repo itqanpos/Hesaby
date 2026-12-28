@@ -213,14 +213,16 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
             items: items,
             notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
           );
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
       showAppMessage(context, translateCustodyError(error),
           kind: AppMessageKind.error);
+      return;
     }
+    // التسليم اتسجل في القاعدة: القفل بره الـtry.
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   List<WarehouseStockItem> _visible(List<WarehouseStockItem> all) {

@@ -20,6 +20,7 @@ import '../../domain/shift_totals.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../../data/local/open_shift_cache.dart';
 import '../../domain/repositories/cash_repository.dart';
+import '../../../../core/utils/post_commit.dart';
 
 final Provider<CashRepository> cashRepositoryProvider = Provider<CashRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
@@ -106,7 +107,7 @@ class CashTransactionsNotifier extends AsyncNotifier<List<CashTransaction>> {
       ref,
       caller: cashTransactionsProvider,
     );
-    await refresh();
+    await PostCommit.run('تحديث حركات الخزنة', refresh);
   }
   String _requireCompanyId() {
     final id = ref.read(companyContextProvider).currentCompany?.id;
@@ -129,7 +130,7 @@ class CashAccountsNotifier extends AsyncNotifier<List<CashAccount>> {
     final created = await ref.read(cashRepositoryProvider).createAccount(companyId: companyId, name: name, type: type);
     ref.invalidateSelf();
     ref.invalidate(cashOverviewProvider);
-    await future;
+    await PostCommit.run('تحديث قايمة الخزائن', () async { await future; });
     return created;
   }
 }
@@ -162,7 +163,7 @@ class CashCategoriesNotifier extends AsyncNotifier<List<CashCategory>> {
     if (companyId == null) throw const CashException(type: CashFailureType.unauthorized, cause: 'No company');
     final created = await ref.read(cashRepositoryProvider).createCategory(companyId: companyId, name: name, kind: kind);
     ref.invalidateSelf();
-    await future;
+    await PostCommit.run('تحديث قايمة تصنيفات الخزنة', () async { await future; });
     return created;
   }
 }
@@ -218,7 +219,7 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
       openingBalance: openingBalance,
     );
     await OpenShiftCache.remember(shift);
-    await refresh();
+    await PostCommit.run('تحديث الوردية المفتوحة', refresh);
     // رصيد الافتتاح حركة نقدية: من غير التنضيف ده شاشة الخزنة بتفضل على
     // 0.00 بعد فتح وردية بألف (اتشاف على شركة جديدة، ٢٥ ديسمبر).
     DataInvalidation.afterCashMovementFromNotifier(
@@ -237,7 +238,7 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     if (current == null) throw const CashException(type: CashFailureType.notFound, cause: 'No active shift');
     final shift = await ref.read(cashRepositoryProvider).closeShift(shiftId: current.id, countedCash: countedCash, notes: notes);
     await OpenShiftCache.forget();
-    await refresh();
+    await PostCommit.run('تحديث الوردية بعد القفل', refresh);
     DataInvalidation.afterCashMovementFromNotifier(
       ref,
       caller: activeShiftProvider,

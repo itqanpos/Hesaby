@@ -324,8 +324,6 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
             );
       }
 
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
     } on SalaryException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -338,13 +336,18 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                 ? 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).'
                 : raw;
       });
+      return;
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
         _errorMessage = e.toString(); // ✅ عرض الخطأ الحقيقي
       });
+      return;
     }
+    // الراتب اتسجل (والكاش خرج من الدرج لو markPaid): القفل بره الـtry.
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   @override

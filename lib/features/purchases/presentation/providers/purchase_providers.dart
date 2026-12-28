@@ -15,6 +15,7 @@ import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/entities/purchase_return.dart';
 import '../../domain/repositories/purchase_repository.dart';
+import '../../../../core/utils/post_commit.dart';
 
 final Provider<PurchaseRepository> purchaseRepositoryProvider =
     Provider<PurchaseRepository>((ref) {
@@ -77,7 +78,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     // وراتب المورد كلهم بيتكتبوا من غير ما أي شاشة تتحدّث. الشاشات كانت
     // تفضل بأرقام قبل الشراء لحد ما التطبيق يتقفل ويتفتح.
     DataInvalidation.afterPurchaseFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث قايمة المشتريات', _reload);
     return created;
   }
 
@@ -114,7 +115,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
             );
 
     ref.invalidate(purchaseItemsProvider(purchaseId));
-    await _reload();
+    await PostCommit.run('تحديث قايمة المشتريات', _reload);
     return updated;
   }
 
@@ -150,7 +151,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     ref.invalidate(purchaseReturnedQuantitiesProvider(purchaseId));
     // المخزون ورصيد المورد والدرج كلهم اتحركوا مع المرتجع.
     DataInvalidation.afterPurchaseFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث مرتجعات الموردين', _reload);
     return created;
   }
 
@@ -162,7 +163,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     // The supplier balance, the stock and the drawer all moved with this
     // confirmation; without this the screens keep the pre-confirm numbers.
     DataInvalidation.afterPurchaseFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث المشتريات والمخزون', _reload);
     return confirmed;
   }
 
@@ -172,7 +173,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
 
     ref.invalidate(purchaseItemsProvider(purchaseId));
     DataInvalidation.afterPurchaseFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث المشتريات والمخزون', _reload);
     return cancelled;
   }
 
@@ -181,7 +182,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     await ref.read(purchaseRepositoryProvider).deleteDraft(purchaseId);
     ref.invalidate(purchaseItemsProvider(purchaseId));
     DataInvalidation.afterPurchaseFromNotifier(ref);
-    await _reload();
+    await PostCommit.run('تحديث قايمة المشتريات', _reload);
   }
 
   String _requireCurrentCompanyId() {

@@ -113,9 +113,6 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
         lines: lines,
         clientUuid: const Uuid().v4(),
       );
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -123,7 +120,11 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
           _error = '$error';
         });
       }
+      return;
     }
+    // القيد اترحّل: القفل بره الـtry.
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   @override

@@ -23,6 +23,7 @@ import '../widgets/return_failure_text.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/utils/post_commit.dart';
 
 class ReturnsDesktopView extends StatelessWidget {
   const ReturnsDesktopView({
@@ -679,9 +680,6 @@ class _ReturnPanel extends ConsumerWidget {
             returnId: saleReturn.id,
             saleId: saleId,
           );
-      // التأكيد بيكتب حركات مخزون وبيلمس رصيد العميل.
-      DataInvalidation.afterSale(ref);
-      showAppMessageWith(messenger, scheme, 'تم تأكيد المرتجع.');
     } on Object catch (error, stackTrace) {
       // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
       AppLogger.error(
@@ -690,7 +688,15 @@ class _ReturnPanel extends ConsumerWidget {
         stackTrace,
       );
       showAppErrorWith(messenger, scheme, returnFailureText(error));
+      return;
     }
+    // التأكيد اتسجل (حركات مخزون + رصيد العميل + الخزنة). تحديث الشاشة
+    // والرسالة بعد الـtry: مفيش بانر فشل على عملية نجحت.
+    PostCommit.runSync(
+      'تحديث الشاشة بعد تأكيد المرتجع',
+      () => DataInvalidation.afterSale(ref),
+    );
+    showAppMessageWith(messenger, scheme, 'تم تأكيد المرتجع.');
   }
 
   Widget _row(String label, String value) {

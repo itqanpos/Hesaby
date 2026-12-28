@@ -10,6 +10,7 @@ import '../../data/warehouse_transfer_repository.dart';
 import '../../domain/entities/warehouse_option.dart';
 import '../providers/warehouse_transfer_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// سطر في سلة التحويل.
 class TransferLine {
@@ -110,8 +111,9 @@ class _WarehouseTransferDialogState
       _busy = true;
       _error = null;
     });
+    final Map<String, dynamic> result;
     try {
-      final Map<String, dynamic> result = await _repo.transfer(
+      result = await _repo.transfer(
         companyId: widget.companyId,
         fromWarehouseId: _fromId!,
         toWarehouseId: _toId!,
@@ -123,17 +125,27 @@ class _WarehouseTransferDialogState
             .toList(growable: false),
         notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       );
-      if (!mounted) return;
-      // التحويل بيكتب حركة خروج ودخول، فرصيد المخزنين اللي الشاشات بتقراه
-      // لازم يتحدّث في نفس الجلسة.
-      DataInvalidation.afterStockMovement(ref);
-      setState(() => _result = result);
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _error = translateTransferError(error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _error = translateTransferError(error);
+      });
+      return;
     }
+    // التحويل اتسجل: حركة خروج ودخول اتكتبت. تنضيف المزوّدات وعرض النتيجة
+    // بعد الـtry — أي استثناء هنا مش فشل للتحويل.
+    if (!mounted) return;
+    PostCommit.runSync(
+      'تحديث المخزون بعد التحويل',
+      // التحويل بيكتب حركة خروج ودخول، فرصيد المخزنين اللي الشاشات بتقراه
+      // لازم يتحدّث في نفس الجلسة.
+      () => DataInvalidation.afterStockMovement(ref),
+    );
+    setState(() {
+      _busy = false;
+      _result = result;
+    });
   }
 
   @override

@@ -281,20 +281,20 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     BuildContext context,
     Customer customer,
   ) async {
+    final bool newState = !customer.isActive;
     try {
-      final bool newState = !customer.isActive;
       await ref.read(customersProvider.notifier).updateCustomer(
             customerId: customer.id,
             isActive: newState,
           );
-      
-      if (!context.mounted) return;
-      
-      showAppMessage(context, newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل');
     } on CustomerException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
+      return;
     }
+    // التعديل اتسجل: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل');
   }
 
   Future<void> _confirmDelete(
@@ -329,16 +329,16 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 
     try {
       await ref.read(customersProvider.notifier).deleteCustomer(customer.id);
-      if (!context.mounted) {
-        return;
-      }
-      showAppMessage(context, 'تم حذف العميل');
     } on CustomerException catch (error) {
       if (!context.mounted) {
         return;
       }
       _showError(context, error);
+      return;
     }
+    // العميل اتحذف: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم حذف العميل');
   }
 }
 

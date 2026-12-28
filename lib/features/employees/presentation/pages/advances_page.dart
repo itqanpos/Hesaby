@@ -69,12 +69,14 @@ class AdvancesPage extends ConsumerWidget {
 
     try {
       await ref.read(advancesProvider.notifier).delete(advance.id);
-      if (!context.mounted) return;
-      showAppMessage(context, 'تم حذف السلفة.');
     } on AdvanceException catch (e) {
       if (!context.mounted) return;
       showAppMessage(context, _failureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // السلفة اتحذفت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم حذف السلفة.');
   }
 
   @override

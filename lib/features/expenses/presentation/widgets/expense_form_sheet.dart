@@ -201,21 +201,24 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
             );
       }
 
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
     } on ExpenseException catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = e.type;
       });
+      return;
     } on Object {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = ExpenseFailureType.unknown;
       });
+      return;
     }
+    // المصروف اتسجل: القفل بره الـtry.
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   @override

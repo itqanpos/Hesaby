@@ -18,6 +18,7 @@ import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/logger.dart';
 
 /// Opens the customer-payment dialog.
 ///
@@ -194,18 +195,6 @@ class _CustomerPaymentSheetState
             notes: notes,
             shiftId: cashShiftId,
           );
-
-      // Fetch the fresh customer directly from the repository so the
-      // returned balance is guaranteed to reflect the DB trigger's
-      // update, independent of any in-memory list timing.
-      final Customer updated = await ref
-          .read(customerRepositoryProvider)
-          .getCustomer(widget.customerId);
-
-      if (!mounted) {
-        return;
-      }
-      Navigator.of(context).pop(updated);
     } on CustomerException catch (error) {
       if (!mounted) {
         return;
@@ -214,6 +203,7 @@ class _CustomerPaymentSheetState
         _isSubmitting = false;
         _serverFailure = error;
       });
+      return;
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -225,7 +215,26 @@ class _CustomerPaymentSheetState
           cause: error,
         );
       });
+      return;
     }
+
+    // السداد اتسجل في القاعدة. قراءة العميل بعد كده للرصيد الجديد فقط:
+    // لو فشلت بتتسجل في اللوج، والديالوج بيقفل من غير رصيد محدّث — مش
+    // رسالة فشل على سداد اتم.
+    Customer? updated;
+    try {
+      updated = await ref
+          .read(customerRepositoryProvider)
+          .getCustomer(widget.customerId);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'تم تسجيل السداد، لكن قراءة العميل بعد الحفظ فشلت.',
+        error,
+        stackTrace,
+      );
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(updated);
   }
 
   void _selectMethod(String method) {

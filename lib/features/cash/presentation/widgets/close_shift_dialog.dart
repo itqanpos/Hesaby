@@ -148,8 +148,9 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
       _isSubmitting = true;
       _error = null;
     });
+    Shift? closed;
     try {
-      final Shift closed = await submitShiftClose(
+      closed = await submitShiftClose(
         ref,
         shift: widget.shift,
         countedCash: actual,
@@ -157,15 +158,17 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
             ? null
             : _notesController.text.trim(),
       );
-      if (!mounted) return;
-      Navigator.of(context).pop(closed);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _error = closeShiftErrorMessage(e);
       });
+      return;
     }
+    // الوردية اتقفلت في القاعدة: القفل بره الـtry.
+    if (!mounted) return;
+    Navigator.of(context).pop(closed);
   }
 
   @override

@@ -36,16 +36,19 @@ class _State extends ConsumerState<CustodyTransferDialog>
       await ref.read(custodyRepsProvider.notifier).transferCash(
         repId: widget.repId, direction: widget.direction,
         amount: amount, notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim());
-      if (!mounted) return;
-      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       // الديالوج لسه مفتوح: البانر بتاع الصفحة بيبقى وراه، فالرسالة
       // بتتعرض جوّه الديالوج فوق خانة المبلغ.
       showSheetError(translateCustodyError(e));
-    } finally {
       if (mounted) setState(() => _loading = false);
+      return;
     }
+    // التحويل اتسجل: القفل بره الـtry عشان أي استثناء في الواجهة ما
+    // يتحولش لرسالة فشل على عملية نجحت.
+    if (!mounted) return;
+    setState(() => _loading = false);
+    Navigator.pop(context, true);
   }
 
   @override

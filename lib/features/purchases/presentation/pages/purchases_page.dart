@@ -561,12 +561,14 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       await ref
           .read(purchasesProvider.notifier)
           .confirmPurchase(purchase.id);
-      if (!context.mounted) return;
-      showAppMessage(context, 'تم تأكيد الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
+      return;
     }
+    // الفاتورة اتأكدت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم تأكيد الفاتورة');
   }
 
   /// حذف مسودة نهائيًا. المؤكدة مالهاش حذف (بتتلغي وكمياتها تترجع).
@@ -601,12 +603,14 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
     try {
       await ref.read(purchasesProvider.notifier).deleteDraft(purchase.id);
-      if (!context.mounted) return;
-      showAppMessage(context, 'المسودة اتحذفت');
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
+      return;
     }
+    // المسودة اتحذفت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'المسودة اتحذفت');
   }
 
   Future<void> _confirmCancel(
@@ -643,12 +647,14 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       await ref
           .read(purchasesProvider.notifier)
           .cancelPurchase(purchase.id);
-      if (!context.mounted) return;
-      showAppMessage(context, 'تم إلغاء الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
+      return;
     }
+    // الفاتورة اتلغت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم إلغاء الفاتورة');
   }
 }
 
