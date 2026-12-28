@@ -1,6 +1,9 @@
 // lib/features/reports/presentation/widgets/report_page_scaffold.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/navigation/app_back.dart';
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
@@ -134,7 +137,10 @@ class ReportPageScaffold extends ConsumerWidget {
       // زي زرار الفلتر جنب البحث في باقي الصفحات.
       appBar: AppBar(
         title: Text(title),
-        leading: onBack == null ? null : BackButton(onPressed: onBack),
+        // رجوع آمن: pop لو فيه ستاك، وإلا مركز التقارير.
+        leading: BackButton(
+          onPressed: () => appBack(context, parent: AppRouter.reportsPath),
+        ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,6 +182,8 @@ class ReportPageScaffold extends ConsumerWidget {
         extraFilters: desktopFilters,
         extraActions: desktopActions,
         onTableRowTap: onDesktopTableRowTap,
+        // على الديسكتوب مفيش AppBar، فالسهم في شريط الصفحة.
+        onBack: () => appBack(context, parent: AppRouter.reportsPath),
         emptyMessage: emptyMessage,
         hints: desktopHints,
         showPeriod: showPeriod,

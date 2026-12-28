@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +26,7 @@ import '../widgets/printer_scan_sheet.dart';
 import '../widgets/windows_printer_section.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Printer settings page.
 class PrinterSettingsPage extends ConsumerStatefulWidget {
@@ -271,8 +271,8 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
       constrainContentWidth: !desk,
       backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
 
         title: const Text('إعدادات الطابعة'),

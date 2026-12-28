@@ -1,7 +1,6 @@
 // lib/features/employees/presentation/pages/advances_page.dart
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
@@ -21,6 +20,7 @@ import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/advance_form_sheet.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Advances management page.
 class AdvancesPage extends ConsumerWidget {
@@ -96,8 +96,8 @@ class AdvancesPage extends ConsumerWidget {
       appBar: desk || embedded
           ? null
           : AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
 
               title: const Text('سلف الموظفين'),

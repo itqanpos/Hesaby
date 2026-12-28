@@ -38,6 +38,22 @@ class CustodyRepository {
         .toList(growable: false);
   }
 
+  /// نفس القايمة بس بأرقام الشاشة الجديدة: قيمة العهدة، مبيعات النهارده،
+  /// التحصيل، وحالة الوردية — نداء واحد بدل 2×N.
+  ///
+  /// ملحوظة: النداء ده للمدير بس (owner/admin/manager)، فمسار المندوب نفسه
+  /// (`ownCustodyDashboardProvider`) بيفضل على `admin_list_rep_custody`.
+  Future<List<CustodyRepSummary>> overviewReps(String companyId) async {
+    final dynamic res = await _supabase.rpc(
+      'admin_rep_custody_overview',
+      params: <String, dynamic>{'p_company_id': companyId},
+    );
+    return (res as List<dynamic>)
+        .map((dynamic e) =>
+            CustodyRepSummary.fromMap(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
   Future<List<CustodyLedgerEntry>> getRepLedger({
     required String companyId,
     required String repId,
@@ -57,6 +73,52 @@ class CustodyRepository {
         .map((dynamic e) =>
             CustodyLedgerEntry.fromMap(e as Map<String, dynamic>))
         .toList(growable: false);
+  }
+
+  /// حركات بضاعة عهدة المندوب بالقيمة والرصيد بعد كل حركة.
+  Future<List<CustodyStockMovement>> getRepStockLedger({
+    required String companyId,
+    required String repId,
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final dynamic res = await _supabase.rpc(
+      'admin_rep_custody_stock_ledger',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_rep_id': repId,
+        'p_from': from?.toUtc().toIso8601String(),
+        'p_to': to?.toUtc().toIso8601String(),
+      },
+    );
+    return (res as List<dynamic>)
+        .map((dynamic e) =>
+            CustodyStockMovement.fromMap(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  /// عدد العملاء اللي حصّل منهم المندوب النهارده وإجمالي التحصيل.
+  Future<CustodyCollectionSummary> getCollectionSummary({
+    required String companyId,
+    required String repId,
+  }) async {
+    final dynamic res = await _supabase.rpc(
+      'admin_rep_collection_summary',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_rep_id': repId,
+      },
+    );
+    final List<dynamic> rows = res as List<dynamic>;
+    if (rows.isEmpty) {
+      return const CustodyCollectionSummary(
+        customersCount: 0,
+        collectionsTotal: 0,
+      );
+    }
+    return CustodyCollectionSummary.fromMap(
+      rows.first as Map<String, dynamic>,
+    );
   }
 
   Future<Map<String, dynamic>> grantCustody({

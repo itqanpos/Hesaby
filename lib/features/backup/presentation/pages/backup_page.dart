@@ -13,6 +13,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../widgets/backup_export_panel.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Settings, then البيانات, then النسخ الاحتياطي.
 ///
@@ -40,8 +41,8 @@ class BackupPage extends ConsumerWidget {
         ),
       ],
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('النسخ الاحتياطي')),
       body: companyId == null || companyName == null

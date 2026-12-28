@@ -1,7 +1,6 @@
 // lib/features/expenses/presentation/pages/expenses_page.dart
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
@@ -22,6 +21,7 @@ import '../../domain/repositories/expense_repository.dart';
 import '../providers/expense_providers.dart';
 import '../widgets/expense_form_sheet.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Expenses list page.
 ///
@@ -116,8 +116,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       appBar: desk
           ? null
           : AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
 
               title: const Text('المصروفات'),

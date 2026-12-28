@@ -390,6 +390,15 @@ jobs:
           mkdir -p "build/web/ck/$CK_VER"
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
+          # الـpreview كان بينشر `flutter_service_worker.js` **فاضي (0 بايت)**
+          # لأن `--pwa-strategy=none` بيطلّع الملف فاضي مش بيشيله. الملف الفاضي
+          # مالوش fetch handler فمابيوقفش التحميل، بس برضه **مابيلغيش** أي SW قديم
+          # مسجّل من نشر بريفيو أقدم — والمتصفح بيفضل يخدم أصول من الكاش والنتيجة
+          # شاشة تحميل واقفة. بننسخ نفس ستَب الإنتاج هنا كمان.
+          cp web/flutter_service_worker.js build/web/flutter_service_worker.js
+          grep -q "self.registration.unregister" build/web/flutter_service_worker.js
+          test -s build/web/flutter_service_worker.js
+
       - name: Fingerprint the app bundle
         # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
         # عميل فتح التطبيق قبل النشر كان بيفضل على الكود القديم لحد ما يعمل
