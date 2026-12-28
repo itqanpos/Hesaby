@@ -15,7 +15,6 @@ import '../../features/companies/domain/entities/company_member.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import '../../features/companies/presentation/providers/members_providers.dart';
-import '../../features/custody/presentation/providers/custody_providers.dart';
 import '../../core/network/network_status_provider.dart';
 import '../../app/theme/app_colors.dart';
 import 'nav_glyph.dart';
@@ -61,7 +60,6 @@ class _NavDestination {
     required this.color,
     this.requiredRoles,
     this.featureFlagKey,
-    this.countsPendingRequests = false,
   });
 
   final String label;
@@ -74,7 +72,6 @@ class _NavDestination {
   final String? featureFlagKey;
 
   /// البند ده بيعرض عدد الطلبات المعلّقة كشارة (طلبات توريد البضاعة).
-  final bool countsPendingRequests;
 }
 
 @immutable
@@ -136,15 +133,6 @@ const List<_NavSection> _sections = <_NavSection>[
         icon: Icons.shopping_bag_outlined,
         color: AppColors.info,
         featureFlagKey: 'purchases',
-      ),
-      _NavDestination(
-        label: 'طلبات توريد البضاعة',
-        path: '/custody/requests',
-        icon: Icons.request_page_outlined,
-        color: Color(0xFF00796B),
-        // نفس شرط `admin_list_stock_requests`: مالك/أدمن/مدير.
-        requiredRoles: <String>['owner', 'admin', 'manager'],
-        countsPendingRequests: true,
       ),
       _NavDestination(
         label: 'المرتجعات',
@@ -692,43 +680,12 @@ class _MobileNavTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (destination.countsPendingRequests)
-                        _MobilePendingBadge(color: color),
                     ],
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MobilePendingBadge extends ConsumerWidget {
-  const _MobilePendingBadge({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final int count = ref.watch(pendingStockRequestsCountProvider);
-    if (count <= 0) return const SizedBox.shrink();
-
-    return Container(
-      margin: const EdgeInsetsDirectional.only(start: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        '$count',
-        style: TextStyle(
-          fontSize: AppFontSize.f11,
-          fontWeight: FontWeight.w800,
-          color: _inkOn(color, Theme.of(context).colorScheme),
         ),
       ),
     );
@@ -879,9 +836,7 @@ class _NavigationBodyState extends ConsumerState<_NavigationBody> {
                       _RailTile(
                         destination: destination,
                         isActive: _isActive(location, destination.path),
-                        badgeCount: destination.countsPendingRequests
-                            ? ref.watch(pendingStockRequestsCountProvider)
-                            : 0,
+                        badgeCount: 0,
                       ),
                   ],
                 ],
@@ -1018,9 +973,7 @@ class _SectionGroup extends ConsumerWidget {
             _NavigationTile(
               destination: destination,
               isActive: _isActive(location, destination.path),
-              badgeCount: destination.countsPendingRequests
-                  ? ref.watch(pendingStockRequestsCountProvider)
-                  : 0,
+              badgeCount: 0,
             ),
         ],
       ),
