@@ -32,11 +32,17 @@ name: Flutter Web Deploy (Cloudflare Pages)
 # A pull request opened from a fork is skipped for the preview: its run gets no
 # repository secrets, so it could not deploy anywhere.
 
-# ملاحظة (٢٨ ديسمبر ٢٠٢٦): البناء بقى عند الطلب (workflow_dispatch) بس،
-# مش على كل push. دقايق GitHub Actions بقت محسوبة بعد ما الريبو يبقى خاص،
-# وبناء APK/Windows/Web هو أغلى حاجة عندنا. الـCI الخفيف (Flutter CI,
-# Security, Migrations lint, DB checks/tests) لسه شغال على كل push وPR.
+# النشر التلقائي على push:main مقصود ومطلوب: اللي على hesaby.pages.dev لازم
+# يفضل مطابق لآخر main، وإلا حد يجرّب ويشوف نسخة قديمة من غير ما يعرف.
+# (التخفيف اللي اتعمل ٢٨ ديسمبر شمل APK/Windows/E2E بس، مش نشر الويب.)
 on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       create_project:
