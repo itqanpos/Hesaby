@@ -53,6 +53,13 @@
   <link rel="preload" href="assets/assets/fonts/Cairo-Bold.ttf" as="font" type="font/ttf" crossorigin>
 
   <!--
+    الاتصال بـSupabase بيبدأ قبل ما محرك Flutter يخلص تحميل، عشان أول نداء
+    للـauth بعد الإقلاع ما يدفعش DNS + TLS من الأول. على 3G ده ~٣٠٠ مللي
+    (رحلة ذهاب وعودة للـTLS لوحده). مش بيحمّل أي بايت زيادة.
+  -->
+  <link rel="preconnect" href="https://emvqitmpdkkuyjzegyxf.supabase.co" crossorigin>
+
+  <!--
     لينك الديمو: hesaby.pages.dev/demo
     التطبيق بيقرا المسار من الهاش، فبنحوّل /demo لـ #/demo قبل ما Flutter
     يقوم، عشان اللينك القصير يشتغل زي ما هو من غير ما حد يحتاج يعرف الهاش.
