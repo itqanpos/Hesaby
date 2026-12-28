@@ -5,9 +5,11 @@ name: Build Android APK
 #     downloadable APK (run artifact, kept 30 days) and updates the
 #     `apk-latest` release;
 #   * workflow_dispatch, for building a debug APK or rebuilding on demand.
+# ملاحظة (٢٨ ديسمبر ٢٠٢٦): البناء بقى عند الطلب (workflow_dispatch) بس،
+# مش على كل push. دقايق GitHub Actions بقت محسوبة بعد ما الريبو يبقى خاص،
+# وبناء APK/Windows/Web هو أغلى حاجة عندنا. الـCI الخفيف (Flutter CI,
+# Security, Migrations lint, DB checks/tests) لسه شغال على كل push وPR.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       build_type:
