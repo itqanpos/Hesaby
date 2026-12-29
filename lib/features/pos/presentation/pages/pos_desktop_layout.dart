@@ -25,7 +25,6 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/pos_cart.dart';
-import '../dialogs/pos_payment_entry.dart' show PosPaymentMethod;
 import '../services/pos_product_add_flow.dart';
 import '../state/pos_catalog_view.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
@@ -603,9 +602,7 @@ class _PosCartPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final PosCart cart = ref.watch(posCartProvider);
-    final String preferredMethod = ref.watch(posPreferredPaymentMethodProvider);
 
     return DesktopPanel(
       title: L10n.current.shoppingCart,
@@ -633,32 +630,8 @@ class _PosCartPanel extends ConsumerWidget {
                 : const PosCartList(),
           ),
           const PosTotalsBar(),
-          Container(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s6),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
-            ),
-            // Wrap مش Row: عمود السلة عرضه محدود، و5 طرق دفع بأسمائها
-            // العربية مش بتدخل في سطر واحد. الـRow كان بيعمل Expanded لكل
-            // شيب فيطفح النص (خطوط حمرا في الرندر)؛ الـWrap بينزلهم سطرين
-            // والأسماء تفضل كاملة.
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: <Widget>[
-                for (final String method in PosPaymentMethod.all)
-                  DeskChip(
-                    label: PosPaymentMethod.label(method),
-                    icon: PosPaymentMethod.icon(method),
-                    selected: preferredMethod == method,
-                    dense: false,
-                    height: 44,
-                    onTap: () =>
-                        ref.read(posPreferredPaymentMethodProvider.notifier).state = method,
-                  ),
-              ],
-            ),
-          ),
+          // طرق الدفع اتشالت من هنا (قرار محمد ٢٩ ديسمبر): مكانها شاشة إتمام
+          // البيع، والمساحة اللي كانت واخداها راحت للسلة.
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s2, AppSpacing.s12, AppSpacing.s12),
             child: Row(
