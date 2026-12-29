@@ -889,3 +889,56 @@ jobs:
           make_latest: true
           draft: false
           prerelease: false
+
+      # العميل بينزّل الـAPK من الريبو العام itqanpos/releases مش من الريبو ده:
+      # الريبو ده خاص، وتحميل أصل منه بيطلب تسجيل دخول GitHub مش موجود عند
+      # العميل. الـGITHUB_TOKEN بتاع الـworkflow مش بيوصل لريبو تاني، فالخطوة
+      # دي بتحتاج توكن خاص بيها في السر RELEASES_REPO_TOKEN: توكن على
+      # itqanpos/releases بصلاحية Contents: read and write.
+      #
+      # قبل كده النسخ للريبو العام كان بيتعمل بإيد حد بعد كل بناء، ولما
+      # يتنسي اللينك بيفضل على البناء القديم — حصل مع بناء 875.
+      - name: Publish to the public releases repo (itqanpos/releases)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          REPO="itqanpos/releases"
+          TAG="apk-latest"
+          ASSET="hesabi.apk"
+          APK="build/apk/$ASSET"
+
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::RELEASES_REPO_TOKEN is not set, so the public APK link would keep serving the previous build. Add a token for itqanpos/releases with Contents: read and write as the repository secret RELEASES_REPO_TOKEN."
+            exit 1
+          fi
+          if [ ! -f "$APK" ]; then
+            echo "::error::$APK does not exist; nothing to publish."
+            exit 1
+          fi
+
+          NOTES=$(printf '**Version:** v%s+%s\n**Build #%s**\n**تحميل مباشر:** https://github.com/%s/releases/download/%s/%s\n- Commit: `%s`\n- Built from: `%s`\n- Signed with the app release key.\n' \
+            "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_RUN_NUMBER" \
+            "$REPO" "$TAG" "$ASSET" "$GITHUB_SHA" "$GITHUB_REF_NAME")
+
+          # الـrelease بيتبني لو مش موجود، وبيفضل موجود غير كده: حذفه وإعادة
+          # إنشاؤه بيفتح نافذة اللينك فيها 404.
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            # أي أصل تاني (اسم غلط أو ملف قديم اتنسي) بيتشال، والملف اللي
+            # بينزل بيتستبدل تحت نفس الاسم، فاللينك ما بيتغيرش أبدًا.
+            gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' |
+            while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              [ "$asset" = "$ASSET" ] && continue
+              echo "Removing stale asset: $asset"
+              gh release delete-asset "$TAG" "$asset" --repo "$REPO" --yes
+            done
+            gh release edit "$TAG" --repo "$REPO" --notes "$NOTES"
+          else
+            gh release create "$TAG" --repo "$REPO" \
+              --title "Hesaby APK - Latest" --notes "$NOTES"
+          fi
+
+          gh release upload "$TAG" "$APK" --repo "$REPO" --clobber
+          echo "Published $(wc -c < "$APK") bytes to https://github.com/$REPO/releases/download/$TAG/$ASSET"
