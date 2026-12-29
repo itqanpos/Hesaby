@@ -53,7 +53,8 @@ class PosDesktopLayout extends ConsumerWidget {
     // هم (اتجاه «ب» المعتمد).
     final PosKeypadTarget? keypadTarget = ref.watch(posKeypadProvider);
 
-    return Column(
+    return PosTouchInputScope(
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Padding(
@@ -91,6 +92,7 @@ class PosDesktopLayout extends ConsumerWidget {
           ],
         ),
       ],
+      ),
     );
   }
 }

@@ -256,6 +256,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     required TextEditingController controller,
     required VoidCallback onCommit,
   }) {
+    // لوحة الأرقام لأجهزة اللمس بس: جهاز بماوس وكيبورد عادي بيكمّل زي ما هو.
+    if (!ref.read(posTouchInputProvider)) return;
     _keypad.state = PosKeypadTarget(
       label: label,
       productName: widget.line.productName,

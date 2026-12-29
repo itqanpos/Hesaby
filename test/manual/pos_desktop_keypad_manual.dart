@@ -13,6 +13,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ import 'package:hesabi/features/products/presentation/providers/product_provider
 import 'package:hesabi/features/pos/presentation/state/pos_providers.dart';
 import 'package:hesabi/features/pos/presentation/widgets/pos_cart_line_tile.dart';
 import 'package:hesabi/features/pos/presentation/widgets/pos_header.dart';
+import 'package:hesabi/features/pos/presentation/widgets/pos_numeric_keypad.dart';
 import 'package:hesabi/features/settings/presentation/providers/company_settings_providers.dart';
 
 const PosCart _cart = PosCart(
@@ -298,6 +300,37 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/keypad_desktop_price_1366.png'),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('POS desktop — mouse, no keypad, 1366x768',
+      (WidgetTester tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      tester.view.physicalSize = const Size(1366, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_screen());
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // كاشير بماوس: الضغط على خانة الكمية مايفتحش اللوحة.
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(_fieldInFirstLine(0)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.byType(PosNumericKeypad), findsNothing);
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/keypad_desktop_mouse_1366.png'),
       );
     } finally {
       debugDefaultTargetPlatformOverride = null;
