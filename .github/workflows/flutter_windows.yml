@@ -136,3 +136,48 @@ jobs:
           files: build/windows-package/hesabi-windows.zip
           prerelease: true
           draft: false
+
+      # نفس سبب خطوة الـAPK: الريبو ده خاص، فتحميل الملف منه بيطلب تسجيل دخول،
+      # والعميل بينزّل من itqanpos/releases. GITHUB_TOKEN مش بيوصل لريبو تاني،
+      # فالخطوة دي بتقرا RELEASES_REPO_TOKEN (توكن على itqanpos/releases
+      # بصلاحية Contents: read and write).
+      - name: Publish to the public releases repo (itqanpos/releases)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO="itqanpos/releases"
+          TAG="windows-latest"
+          ASSET="hesabi-windows.zip"
+          ZIP="build/windows-package/$ASSET"
+
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::RELEASES_REPO_TOKEN is not set, so the public Windows link would keep serving the previous build. Add a token for itqanpos/releases with Contents: read and write as the repository secret RELEASES_REPO_TOKEN."
+            exit 1
+          fi
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::$ZIP does not exist; nothing to publish."
+            exit 1
+          fi
+
+          NOTES=$(printf '**Build #%s**\n**تحميل مباشر:** https://github.com/%s/releases/download/%s/%s\n- Commit: `%s`\n- Built from: `%s`\n- فك الـzip وشغّل hesabi.exe.\n' \
+            "$GITHUB_RUN_NUMBER" "$REPO" "$TAG" "$ASSET" "$GITHUB_SHA" "$GITHUB_REF_NAME")
+
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' |
+            while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              [ "$asset" = "$ASSET" ] && continue
+              echo "Removing stale asset: $asset"
+              gh release delete-asset "$TAG" "$asset" --repo "$REPO" --yes
+            done
+            gh release edit "$TAG" --repo "$REPO" --notes "$NOTES"
+          else
+            gh release create "$TAG" --repo "$REPO" \
+              --title "Hesabi for Windows (latest)" --notes "$NOTES" --prerelease
+          fi
+
+          gh release upload "$TAG" "$ZIP" --repo "$REPO" --clobber
+          echo "Published $(wc -c < "$ZIP") bytes to https://github.com/$REPO/releases/download/$TAG/$ASSET"
