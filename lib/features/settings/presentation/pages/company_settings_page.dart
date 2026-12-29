@@ -357,7 +357,6 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         ..._salesSection(),
         ..._displaySection(),
         ..._rulesSection(),
-        ..._shiftSection(),
         ..._attendanceSection(),
         ..._payrollSection(),
         ..._failureBanner(),
@@ -455,7 +454,6 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       ..._rulesSection(),
-                      ..._shiftSection(),
                       ..._attendanceSection(),
                       ..._payrollSection(),
                     ],
@@ -532,45 +530,6 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           const SizedBox(height: AppSpacing.s6),
           const _HelperText(
             'أعلى نسبة خصم يمكن للكاشير تطبيقها على فاتورة. 0 = لا خصومات مسموحة.',
-          ),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.s16),
-    ];
-  }
-
-  /// الوردية: إعداد واحد — هل الحركة الكاش محتاجة وردية مفتوحة النهاردة؟
-  ///
-  /// مقفول (الافتراضي): البيع مش بيتوقف على وردية. أول حركة كاش بتفتح وردية
-  /// للكاشير تلقائيًا، والوردية اللي من يوم سابق بتنبه بس.
-  /// مشغّل: سلوك ما قبل 19 ديسمبر — مفيش حركة كاش من غير وردية مفتوحة.
-  List<Widget> _shiftSection() {
-    return <Widget>[
-      const _SectionHeader(
-        title: 'الوردية',
-        icon: Icons.point_of_sale_outlined,
-      ),
-      const SizedBox(height: AppSpacing.s10),
-      _Card(
-        padding: EdgeInsets.zero,
-        children: <Widget>[
-          Material(
-            type: MaterialType.transparency,
-            child: SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-              title: const Text('إلزام إغلاق الوردية'),
-              subtitle: const Text(
-                'لما يتقفل: البيع شغال من غير وردية، وأول حركة كاش بتفتح وردية '
-                'للكاشير تلقائيًا. لما يتشغّل: أي حركة كاش محتاجة وردية مفتوحة '
-                'النهاردة، ومفيش بيع قبل ما تتفتح.',
-              ),
-              value: _requireShiftClose,
-              onChanged: _isSaving
-                  ? null
-                  : (bool value) {
-                      setState(() => _requireShiftClose = value);
-                    },
-            ),
           ),
         ],
       ),

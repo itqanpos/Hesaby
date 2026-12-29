@@ -107,6 +107,20 @@ abstract interface class CashRepository {
     String? branchId,
     required double openingBalance,
   });
+  /// «القفل الإجباري»: بيقفل كل وردية مفتوحة من يوم سابق في الشركة لو
+  /// الإعداد شغال، وبيرجع عدد الورديات اللي اتقفلت.
+  Future<int> closeStaleShifts(String companyId);
+
+  /// «الفتح التلقائي»: بيفتح وردية النهاردة بالرصيد الموجود في الدرج، أو
+  /// بيرجع المفتوحة لو موجودة.
+  Future<Shift> openShiftAuto({required String companyId, String? branchId});
+
+  /// بيسجّل المعدود بعد قفل إجباري من غير جرد. الفرق بيتحسب على نفس الوردية.
+  Future<Shift> recordLateShiftCount({
+    required String shiftId,
+    required double countedCash,
+  });
+
   /// Closes a shift with the cash the person counted. The database stores the
   /// variance against the expected drawer; nothing is auto-closed.
   Future<Shift> closeShift({

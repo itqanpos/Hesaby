@@ -8,6 +8,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
 import 'package:hesabi/features/cash/domain/entities/cash_report_entities.dart';
 import 'package:hesabi/features/cash/domain/repositories/cash_repository.dart';
 import 'package:hesabi/features/cash/presentation/providers/cash_providers.dart';
@@ -17,6 +18,21 @@ import 'package:hesabi/features/companies/presentation/providers/company_context
 import 'package:hesabi/features/companies/presentation/providers/company_context_state.dart';
 
 class _FakeCashRepository implements CashRepository {
+  @override
+  Future<int> closeStaleShifts(String companyId) async => 0;
+
+  @override
+  Future<Shift> openShiftAuto({required String companyId, String? branchId}) =>
+      throw UnimplementedError('openShiftAuto not used in this test');
+
+  @override
+  Future<Shift> recordLateShiftCount({
+    required String shiftId,
+    required double countedCash,
+  }) =>
+      throw UnimplementedError('recordLateShiftCount not used in this test');
+
+
   int totalsCalls = 0;
   int breakdownCalls = 0;
 

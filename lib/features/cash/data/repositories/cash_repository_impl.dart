@@ -106,6 +106,10 @@ class CashRepositoryImpl implements CashRepository {
     openingFloat: _optionalDouble(m, 'opening_float'),
     countedCash: _optionalDouble(m, 'counted_cash'),
     variance: _optionalDouble(m, 'variance'),
+    // أعمدة 29 ديسمبر: الشركات اللي لسه ما اتنفذتش عليها الميجريشن بترجع
+    // null، والافتراضي «قفل بإيد» = نفس السلوك القديم.
+    closeReason: optionalString(m, 'close_reason') ?? 'manual',
+    countedLate: m['counted_late'] == true,
   );
 
   @override
@@ -630,6 +634,36 @@ class CashRepositoryImpl implements CashRepository {
         notes: notes,
       ));
     } catch (e, s) { throw _unknown(e, s, 'closeShift'); }
+  }
+
+  @override
+  Future<int> closeStaleShifts(String companyId) async {
+    try {
+      return await _remote.closeStaleShifts(companyId);
+    } catch (e, s) { throw _unknown(e, s, 'closeStaleShifts'); }
+  }
+
+  @override
+  Future<Shift> openShiftAuto({required String companyId, String? branchId}) async {
+    try {
+      return _mapShift(await _remote.openShiftAuto(
+        companyId: companyId,
+        branchId: branchId,
+      ));
+    } catch (e, s) { throw _unknown(e, s, 'openShiftAuto'); }
+  }
+
+  @override
+  Future<Shift> recordLateShiftCount({
+    required String shiftId,
+    required double countedCash,
+  }) async {
+    try {
+      return _mapShift(await _remote.recordLateShiftCount(
+        shiftId: shiftId,
+        countedCash: countedCash,
+      ));
+    } catch (e, s) { throw _unknown(e, s, 'recordLateShiftCount'); }
   }
 
   static CashException _unknown(Object e, StackTrace s, String op) {

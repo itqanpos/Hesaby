@@ -142,6 +142,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     Future<void> save({
       bool? allowSaleWithoutStock,
       bool? allowCreditSale,
+      bool? requireShiftClose,
+      bool? shiftAutoOpen,
+      bool? shiftAutoClose,
       bool? printDirectEnabled,
       bool? showTaxNumberOnPrint,
       bool? showCommercialRegisterOnPrint,
@@ -151,6 +154,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       await ref.read(companySettingsProvider.notifier).updateSettings(
             allowSaleWithoutStock: allowSaleWithoutStock,
             allowCreditSale: allowCreditSale,
+            requireShiftClose: requireShiftClose,
+            shiftAutoOpen: shiftAutoOpen,
+            shiftAutoClose: shiftAutoClose,
             printDirectEnabled: printDirectEnabled,
             showTaxNumberOnPrint: showTaxNumberOnPrint,
             showCommercialRegisterOnPrint: showCommercialRegisterOnPrint,
@@ -249,6 +255,69 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               trailing: _SettingSwitch(
                 value: settings.allowCreditSale,
                 onChanged: (bool v) => save(allowCreditSale: v),
+              ),
+            ),
+        ],
+      ),
+      // الوردية: سياسة اليوم كلها في مكان واحد — الفتح التلقائي، والقفل
+      // الإجباري، والمفتاح القديم «منع البيع النقدي بدون وردية» اللي اتنقل
+      // هنا من «إعدادات الشركة» عشان كل حاجة عن الوردية تبقى في كارت واحد.
+      _SettingSection(
+        title: 'الوردية',
+        icon: Icons.point_of_sale_outlined,
+        rows: <_SettingRow>[
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'فتح الوردية تلقائيًا كل يوم',
+              subtitle:
+                  'وردية لكل مستخدم تتفتح لوحدها أول ما يفتح التطبيق في يوم جديد.',
+              icon: Icons.wb_sunny_outlined,
+              aliases: <String>['وردية', 'فتح', 'تلقائي', 'يوم'],
+              trailing: _SettingSwitch(
+                value: settings.shiftAutoOpen,
+                onChanged: (bool v) => save(shiftAutoOpen: v),
+              ),
+            ),
+          if (can(MemberPermission.settingsCompany) && settings.shiftAutoOpen)
+            const _SettingRow(
+              title: 'الرصيد الافتتاحي',
+              subtitle: 'المتوقع في آخر وردية مقفولة — اللي في الدرج.',
+              icon: Icons.savings_outlined,
+              aliases: <String>['رصيد', 'افتتاحي'],
+              value: 'الموجود',
+              infoOnly: true,
+            ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'قفل الوردية تلقائيًا قبل اليوم الجديد',
+              subtitle:
+                  'الوردية بتتقفل لوحدها قبل اليوم الجديد (12 بالليل) بالمتوقع، من غير جرد.',
+              icon: Icons.lock_clock,
+              aliases: <String>['قفل', 'تلقائي', 'إجباري', 'تقفيل', 'وردية'],
+              trailing: _SettingSwitch(
+                value: settings.shiftAutoClose,
+                onChanged: (bool v) => save(shiftAutoClose: v),
+              ),
+            ),
+          if (can(MemberPermission.settingsCompany) && settings.shiftAutoClose)
+            const _SettingRow(
+              title: 'الفرق لو محدش جرد',
+              subtitle:
+                  'بيفضل مفتوح في تقرير الوردية لحد ما المدير يسجّل المعدود.',
+              icon: Icons.rule,
+              aliases: <String>['فرق', 'جرد', 'معدود'],
+              value: 'مفتوح',
+              infoOnly: true,
+            ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'منع البيع النقدي بدون وردية',
+              subtitle: 'مش محتاجه والفتح التلقائي شغال.',
+              icon: Icons.block_outlined,
+              aliases: <String>['منع', 'بيع', 'نقدي', 'وردية'],
+              trailing: _SettingSwitch(
+                value: settings.requireShiftClose,
+                onChanged: (bool v) => save(requireShiftClose: v),
               ),
             ),
         ],
@@ -835,6 +904,7 @@ class _SettingRow {
     this.value,
     this.valueWidget,
     this.trailing,
+    this.subtitle,
     this.inline = const <Widget>[],
     this.onTap,
     this.isDestructive = false,
@@ -847,6 +917,9 @@ class _SettingRow {
   final String? value;
   final Widget? valueWidget;
   final Widget? trailing;
+
+  /// سطر شرح تحت العنوان — للخيارات اللي محتاجة جملة توضّح اللي بيحصل.
+  final String? subtitle;
   final List<Widget> inline;
   final VoidCallback? onTap;
   final bool isDestructive;
@@ -1121,12 +1194,25 @@ class _RowTile extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.s10),
               Expanded(
-                child: Text(
-                  row.title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: titleColor,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      row.title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: titleColor,
+                      ),
+                    ),
+                    if (row.subtitle != null)
+                      Text(
+                        row.subtitle!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),

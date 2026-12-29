@@ -325,6 +325,58 @@ class CashRemoteDataSource {
     throw const CashException(type: CashFailureType.invalidResponse, cause: 'close_shift_with_count returned no row.');
   }
 
+  /// «القفل الإجباري» (company_settings.shift_auto_close): بيقفل ورديات
+  /// الأيام اللي فاتت في الشركة. بيرجع عدد الورديات اللي اتقفلت.
+  Future<int> closeStaleShifts(String companyId) async {
+    final client = _requireClient();
+    final dynamic res = await client.rpc('close_stale_shifts', params: <String, dynamic>{
+      'p_company_id': companyId,
+    });
+    if (res is num) return res.toInt();
+    return 0;
+  }
+
+  /// «الفتح التلقائي» (company_settings.shift_auto_open): وردية النهاردة
+  /// بالرصيد الموجود في الدرج، أو المفتوحة لو موجودة.
+  Future<Map<String, dynamic>> openShiftAuto({
+    required String companyId,
+    String? branchId,
+  }) async {
+    final client = _requireClient();
+    final dynamic res = await client.rpc('open_shift_auto', params: <String, dynamic>{
+      'p_company_id': companyId,
+      'p_branch_id': branchId,
+    });
+    if (res is Map<String, dynamic>) return res;
+    if (res is List<dynamic> && res.isNotEmpty && res.first is Map<String, dynamic>) {
+      return res.first as Map<String, dynamic>;
+    }
+    throw const CashException(
+      type: CashFailureType.invalidResponse,
+      cause: 'open_shift_auto returned no row.',
+    );
+  }
+
+  /// تسجيل المعدود بعد قفل إجباري من غير جرد (مدير/مالك).
+  Future<Map<String, dynamic>> recordLateShiftCount({
+    required String shiftId,
+    required double countedCash,
+  }) async {
+    final client = _requireClient();
+    final dynamic res = await client.rpc('record_late_shift_count', params: <String, dynamic>{
+      'p_shift_id': shiftId,
+      'p_counted_cash': countedCash,
+    });
+    if (res is Map<String, dynamic>) return res;
+    if (res is List<dynamic> && res.isNotEmpty && res.first is Map<String, dynamic>) {
+      return res.first as Map<String, dynamic>;
+    }
+    throw const CashException(
+      type: CashFailureType.invalidResponse,
+      cause: 'record_late_shift_count returned no row.',
+    );
+  }
+
   Future<Map<String, dynamic>> updateShiftClose({required String shiftId, required double actualClosingBalance, required double expectedClosingBalance, String? notes}) async {
     final client = _requireClient();
     return await client.from('shifts').update({
