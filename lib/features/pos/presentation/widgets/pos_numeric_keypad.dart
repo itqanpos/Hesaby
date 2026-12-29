@@ -14,6 +14,10 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../state/pos_keypad_state.dart';
 
+/// حشو شارة اسم الخانة في بطاقة اللوحة: ١ رأسي = نص أصغر توكن مسافات
+/// (التصميم المعتمد بيقول ١px، ومفيش توكن بـ١ في المقياس).
+const double _kTargetLabelPadV = AppSpacing.s2 / 2;
+
 class PosNumericKeypad extends ConsumerWidget {
   const PosNumericKeypad({super.key});
 
@@ -129,7 +133,7 @@ class PosNumericKeypad extends ConsumerWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: _kTargetLabelPadV),
                 decoration: BoxDecoration(
                   color: scheme.surface,
                   borderRadius: BorderRadius.circular(5),
@@ -189,12 +193,12 @@ class PosNumericKeypad extends ConsumerWidget {
       child: Column(
         children: <Widget>[
           for (int r = 0; r < _rows.length; r++) ...<Widget>[
-            if (r > 0) const SizedBox(height: 6),
+            if (r > 0) const SizedBox(height: AppSpacing.s6),
             Expanded(
               child: Row(
                 children: <Widget>[
                   for (int c = 0; c < _rows[r].length; c++) ...<Widget>[
-                    if (c > 0) const SizedBox(width: 6),
+                    if (c > 0) const SizedBox(width: AppSpacing.s6),
                     Expanded(
                       child: _KeyButton(
                         label: _rows[r][c],
