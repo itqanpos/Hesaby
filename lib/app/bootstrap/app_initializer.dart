@@ -2,12 +2,14 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/errors/error_handler.dart';
+import '../../core/telemetry/frame_jank_reporter.dart';
 import '../../core/telemetry/telemetry.dart';
 import '../../core/utils/logger.dart';
 import '../config/app_config.dart';
@@ -32,7 +34,16 @@ abstract final class AppInitializer {
     // بيفتح الطلب بدري، والانتظار هنا بيضمن إن أول فريم بيرسم بخط جاهز.
     final Future<void> fonts = _loadAppFonts();
     await _initializeSupabase(config);
-    await fonts;
+    // على الويب الخط بيتحمّل من الشبكة، فانتظاره هو اللي بيضمن إن أول فريم
+    // بيرسم بالعربي بدل مربعات فاضية (السبب الأصلي اللي فوق).
+    //
+    // على الموبايل والديسكتوب الخط جوه الحزمة نفسها — قراءة محلية ملهاش
+    // لازمة نوقف أول فريم عليها، و`appFontEpoch` بيعيد الرسم لو اتأخرت.
+    if (kIsWeb) {
+      await fonts;
+    } else {
+      unawaited(fonts);
+    }
 
     // نسخة التطبيق وتسجيل الجهاز: الاتنين في الخلفية ومش بيوقفوا الإقلاع.
     //
@@ -42,6 +53,10 @@ abstract final class AppInitializer {
     // قبل `runApp`. `registerDevice` بتتحقق من الجاهزية بنفسها وبتتبلع فشلها.
     unawaited(Telemetry.warmUp());
     unawaited(Telemetry.registerDevice());
+
+    // قياس التقطيع من الجهاز نفسه: توقيت كل إطار (build + raster) بيتجمّع
+    // ويتبعت ملخص كل نافذة. مش بيتشغّل في debug، ومش بيوقف الإقلاع.
+    FrameJankReporter.instance.start();
 
     AppLogger.info(
       'Hesabi initialised (environment: ${config.environment.name}, '
