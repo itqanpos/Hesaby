@@ -751,13 +751,10 @@ jobs:
             echo "::warning::the INTERNET permission string was not found in the manifest"
           fi
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: hesabi-v${{ env.VERSION_NAME }}-build${{ github.run_number }}
-          path: build/apk/*.apk
-          retention-days: 30
-          if-no-files-found: error
+      # مفيش رفع آرتيفاكت هنا بقصد: الـAPK بيتنشر على release "apk-latest" من
+      # الملف المحلي في نفس الـjob، ومحدش بينزّل الآرتيفاكت (مفيش
+      # download-artifact في أي وركفلو). الرفع كان بيستهلك كوتة التخزين ويوقف
+      # البناء كله لما الكوتة تتملي (run 52494379329).
 
       # Every release build also goes to Firebase App Distribution, which gives
       # the app a permanent tester install link (appdistribution.firebase.dev)
