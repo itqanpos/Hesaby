@@ -29,6 +29,7 @@ import '../dialogs/pos_payment_entry.dart' show PosPaymentMethod;
 import '../services/pos_product_add_flow.dart';
 import '../state/pos_catalog_view.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
+import '../state/pos_keypad_state.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
@@ -37,6 +38,7 @@ import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_drawer_button.dart';
 import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart' show posStockMapProvider;
+import '../widgets/pos_numeric_keypad.dart';
 import '../widgets/pos_search_field.dart';
 import '../widgets/pos_totals_bar.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -46,6 +48,11 @@ class PosDesktopLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // لوحة الأرقام الجانبية بتظهر بس لما يكون فيه خانة رقمية مختارة، وبتاخد
+    // ٣٠٠ من العرض — الكتالوج هو اللي بيقصر، والسلة وبيان الدفع بيفضلوا زي ما
+    // هم (اتجاه «ب» المعتمد).
+    final PosKeypadTarget? keypadTarget = ref.watch(posKeypadProvider);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -58,11 +65,15 @@ class PosDesktopLayout extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s0, AppSpacing.s8, AppSpacing.s0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: const <Widget>[
+              children: <Widget>[
                 // Right side in RTL: the product catalogue.
-                Expanded(child: _PosCatalogPanel()),
-                SizedBox(width: AppSpacing.s8),
-                SizedBox(width: 392, child: _PosCartPanel()),
+                const Expanded(child: _PosCatalogPanel()),
+                const SizedBox(width: AppSpacing.s8),
+                const SizedBox(width: 392, child: _PosCartPanel()),
+                if (keypadTarget != null) ...<Widget>[
+                  const SizedBox(width: AppSpacing.s8),
+                  const PosNumericKeypad(),
+                ],
               ],
             ),
           ),
@@ -342,14 +353,20 @@ class _ProductCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.s2),
               Row(
                 children: <Widget>[
-                  Text(
-                    DeskFormat.amount(product.sellingPrice),
-                    style: deskText(size: 12.5, weight: FontWeight.w800, color: scheme.primary, tabular: true),
+                  // الكارت بيقصر لما لوحة الأرقام تفتح (الكتالوج بيدّي ٣٠٠ من
+                  // عرضه)، فالسعر بيتقصّر بـ«...» بدل ما الصف يطفح.
+                  Flexible(
+                    child: Text(
+                      DeskFormat.amount(product.sellingPrice),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: deskText(size: 12.5, weight: FontWeight.w800, color: scheme.primary, tabular: true),
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: AppSpacing.s4),
                   Container(
                     height: 17,
-                    constraints: const BoxConstraints(maxWidth: 46),
+                    constraints: const BoxConstraints(maxWidth: 42),
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     decoration: BoxDecoration(color: stockBg, borderRadius: BorderRadius.circular(4)),
                     child: Center(
@@ -633,6 +650,7 @@ class _PosCartPanel extends ConsumerWidget {
                     icon: PosPaymentMethod.icon(method),
                     selected: preferredMethod == method,
                     dense: false,
+                    height: 44,
                     onTap: () =>
                         ref.read(posPreferredPaymentMethodProvider.notifier).state = method,
                   ),
@@ -646,7 +664,8 @@ class _PosCartPanel extends ConsumerWidget {
                 // على الديسكتوب في مساحة للاسم، فالزر بيظهر مكتوب.
                 const PosDrawerButton(),
                 const Expanded(
-                  child: SizedBox(height: 44, child: PosPayButton()),
+                  // ٦٠ بدل ٤٤: الزر الأساسي على جهاز الكاشير التاتش.
+                  child: SizedBox(height: 60, child: PosPayButton()),
                 ),
               ],
             ),

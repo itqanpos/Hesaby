@@ -460,6 +460,7 @@ class DeskChip extends StatelessWidget {
     this.icon,
     this.color,
     this.dense = true,
+    this.height,
   });
 
   final String label;
@@ -468,6 +469,9 @@ class DeskChip extends StatelessWidget {
   final IconData? icon;
   final Color? color;
   final bool dense;
+
+  /// ارتفاع صريح للشيب — بيستخدمه الكاشير التاتش عشان هدف اللمس يبقى ٤٤.
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -484,8 +488,8 @@ class DeskChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          height: dense ? 26 : 30,
-          padding: EdgeInsets.symmetric(horizontal: dense ? 9 : 12),
+          height: height ?? (dense ? 26 : 30),
+          padding: EdgeInsets.symmetric(horizontal: height != null ? 12 : (dense ? 9 : 12)),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: border),
@@ -494,7 +498,7 @@ class DeskChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                Icon(icon, size: 14, color: fg),
+                Icon(icon, size: height != null ? 18 : 14, color: fg),
                 const SizedBox(width: 5),
               ],
               // الشيب بيقعد في صفوف ضيقة (زي سطر الخصم في نقطة البيع)، والنص

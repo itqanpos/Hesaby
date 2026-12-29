@@ -13,6 +13,7 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
 import '../services/pos_product_add_flow.dart';
 import '../state/pos_input_issues.dart';
+import '../state/pos_keypad_state.dart';
 import '../state/pos_providers.dart';
 
 import 'package:flutter/foundation.dart' show mapEquals;
@@ -104,6 +105,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   // goes away must not leave its issue behind for the pay gate to trip over.
   late final StateController<Map<String, String>> _inputIssues;
 
+  // نفس السبب: السطر ممكن يتشال والسلة واللوحة الجانبية مفتوحة عليه، فلازم
+  // نقفلها من غير ما نلمس `ref` بعد dispose.
+  late final StateController<PosKeypadTarget?> _keypad;
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +119,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       text: _formatNumber(widget.line.unitPrice),
     );
     _inputIssues = ref.read(posLineInputIssuesProvider.notifier);
+    _keypad = ref.read(posKeypadProvider.notifier);
     _quantityController.addListener(_publishIssues);
     _priceController.addListener(_publishIssues);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -162,6 +168,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
   @override
   void dispose() {
+    // سطر اتشال من السلة واللوحة مفتوحة عليه: نقفلها قبل ما الكونترولر يتمسح.
+    _closeKeypad();
     _quantityController.removeListener(_publishIssues);
     _priceController.removeListener(_publishIssues);
     _quantityFocus.removeListener(_onQuantityFocusChange);
@@ -217,12 +225,57 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
   void _onQuantityFocusChange() {
     if (mounted) setState(() {});
-    if (!_quantityFocus.hasFocus) _commitQuantity();
+    if (_quantityFocus.hasFocus) {
+      _openKeypad(
+        label: L10n.current.quantity,
+        controller: _quantityController,
+        onCommit: _commitQuantity,
+      );
+    } else {
+      _commitQuantity();
+    }
   }
 
   void _onPriceFocusChange() {
     if (mounted) setState(() {});
-    if (!_priceFocus.hasFocus) _commitPrice();
+    if (_priceFocus.hasFocus) {
+      _openKeypad(
+        label: L10n.current.price,
+        controller: _priceController,
+        onCommit: _commitPrice,
+      );
+    } else {
+      _commitPrice();
+    }
+  }
+
+  /// بتسجّل الخانة عند لوحة الأرقام الجانبية (لوحة الديسكتوب). لوحة الموبايل
+  /// والتاتش مش بتقرا الحالة دي، فمفيش أي أثر على تخطيط الهاتف.
+  void _openKeypad({
+    required String label,
+    required TextEditingController controller,
+    required VoidCallback onCommit,
+  }) {
+    _keypad.state = PosKeypadTarget(
+      label: label,
+      productName: widget.line.productName,
+      unitName: widget.line.unitName,
+      controller: controller,
+      onCommit: onCommit,
+      onClose: _closeKeypad,
+    );
+  }
+
+  void _closeKeypad() {
+    final PosKeypadTarget? current = _keypad.state;
+    if (current == null) return;
+    // اللوحة ممكن تكون مفتوحة على سطر تاني — مالمسهاش.
+    if (current.controller != _quantityController &&
+        current.controller != _priceController) {
+      return;
+    }
+    _keypad.state = null;
+    if (mounted) FocusManager.instance.primaryFocus?.unfocus();
   }
 
   /// تغيير وحدة السطر من السطر نفسه: اسم الوحدة بقى زرار بيفتح نفس شيت
