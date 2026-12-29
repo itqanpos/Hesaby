@@ -289,11 +289,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
           if (can(MemberPermission.settingsCompany))
             _SettingRow(
-              title: 'قفل الوردية إجباري',
+              title: 'قفل الوردية تلقائيًا قبل اليوم الجديد',
               subtitle:
-                  'الوردية بتتقفل قبل اليوم الجديد (12 بالليل) بالمتوقع، من غير جرد.',
+                  'الوردية بتتقفل لوحدها قبل اليوم الجديد (12 بالليل) بالمتوقع، من غير جرد.',
               icon: Icons.lock_clock,
-              aliases: <String>['قفل', 'إجباري', 'تقفيل', 'وردية'],
+              aliases: <String>['قفل', 'تلقائي', 'إجباري', 'تقفيل', 'وردية'],
               trailing: _SettingSwitch(
                 value: settings.shiftAutoClose,
                 onChanged: (bool v) => save(shiftAutoClose: v),

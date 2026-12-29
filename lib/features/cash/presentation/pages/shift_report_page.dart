@@ -906,7 +906,7 @@ class _AutoCloseNotice extends ConsumerWidget {
                   const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Text(
-                      'اتقفلت إجباريًا قبل اليوم الجديد',
+                      'اتقفلت تلقائيًا قبل اليوم الجديد',
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
