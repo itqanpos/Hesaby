@@ -474,8 +474,17 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
 
   bool get hasMore => _hasMore;
 
+  /// رقم البناء الحالي. كل `build` بياخد رقم جديد، و`onDispose` بيحرّكه —
+  /// فأي قراءة في الخلفية اتبعتت من بناء قديم بتعرف إنها بقت قديمة ومش
+  /// بتكتب على الحالة.
+  int _buildToken = 0;
+
   @override
   Future<List<Sale>> build() async {
+    final int token = ++_buildToken;
+    ref.onDispose(() {
+      _buildToken++;
+    });
     final String? companyId = ref.watch(companyContextProvider
         .select((CompanyContextState state) => state.currentCompany?.id));
     final SalesListQuery query = ref.watch(salesListQueryProvider);
@@ -485,6 +494,23 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     }
     final SalesCacheService? cache =
         await ref.watch(salesCacheServiceProvider.future);
+
+    // القايمة اللي على الشاشة بتتفتح من آخر نسخة محفوظة على طول، والطلب
+    // بيمشي في الخلفية ويحدّثها لما يرجع.
+    //
+    // الشاشة كانت بتستنى القايمة من الشبكة (متوسط 760ms على أندرويد،
+    // p95 1330ms) قبل ما ترسم أي صف، وده اللي المستخدم بيحسه «بيكسر».
+    // الكاش كان مستخدم على فشل الشبكة بس؛ دلوقتي بيستخدم كمان كأول رسم.
+    //
+    // بنسيب `salesServedFromCache` زي ما هو: ده معناه «الشبكة فشلت»، مش
+    // «عرضنا نسخة محفوظة» — وشارة الأوفلاين في شاشة الفاتورة بتقرا منه.
+    if (cache != null && query.isEmpty) {
+      final List<Sale>? cached = await cache.load(companyId);
+      if (cached != null && cached.isNotEmpty && token == _buildToken) {
+        unawaited(_revalidateInBackground(companyId, query, cache, token));
+        return cached;
+      }
+    }
     try {
       final List<Sale> sales = await ref
           .read(salesRepositoryProvider)
@@ -519,6 +545,41 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
       }
       _hasMore = false;
       rethrow;
+    }
+  }
+
+  /// نفس طلب الصفحة الأولى، بس في الخلفية بعد ما الكاش اتعرض.
+  ///
+  /// أي فشل هنا بيتساب: اللي على الشاشة بيانات صحيحة من آخر مرة، وأحسن من
+  /// شاشة فاضية أو رسالة خطأ على قايمة شغالة.
+  Future<void> _revalidateInBackground(
+    String companyId,
+    SalesListQuery query,
+    SalesCacheService cache,
+    int token,
+  ) async {
+    try {
+      final List<Sale> sales =
+          await ref.read(salesRepositoryProvider).listSalesPage(
+                companyId: companyId,
+                offset: 0,
+                pageSize: salesListPageSize,
+                status: query.status,
+                paymentStatus: query.paymentStatus,
+                search: query.search.trim().isEmpty
+                    ? null
+                    : query.search.trim(),
+                fromDate: query.fromDate,
+                toDate: query.toDate,
+                excludeDrafts: query.excludeDrafts,
+              );
+      if (token != _buildToken) return;
+      _hasMore = sales.length >= salesListPageSize;
+      await cache.save(companyId, sales);
+      if (token != _buildToken) return;
+      state = AsyncData<List<Sale>>(sales);
+    } on Object catch (error) {
+      AppLogger.warning('sales list background refresh failed: $error');
     }
   }
 
