@@ -9,6 +9,7 @@ import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/money/pasted_number.dart';
 import '../../../../shared/desktop/desktop_kit.dart'
     hide DesktopKpiStrip, DesktopShortcutBar;
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
@@ -36,6 +37,8 @@ import '../widgets/shift_cash_breakdown.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/app_button.dart';
+import '../../../companies/domain/entities/company_member.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
 
 class ShiftReportPage extends ConsumerStatefulWidget {
@@ -473,6 +476,9 @@ class _SummaryCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            // القفل الإجباري بيسيب المعدود فاضي — الشارة بتقول كده، والمدير
+            // بيسجّل المعدود من هنا (الفرق بيتحسب على الوردية دي نفسها).
+            _AutoCloseNotice(shift: shift),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -831,6 +837,174 @@ class _DesktopShiftReport extends StatelessWidget {
             ],
         ),
       ),
+    );
+  }
+}
+
+/// شارة «اتقفلت إجباريًا قبل اليوم الجديد» + تسجيل المعدود بعد القفل.
+///
+/// القفل الإجباري بيسيب `counted_cash` و`variance` فاضيين (NULL) عشان الفرق
+/// ما يتصفّرش. المدير/المالك بيسجّل المعدود هنا، و`record_late_shift_count`
+/// بتحسب الفرق على نفس الوردية — مش على وردية النهاردة.
+class _AutoCloseNotice extends ConsumerWidget {
+  const _AutoCloseNotice({required this.shift});
+
+  final Shift shift;
+
+  Future<void> _recordCount(BuildContext context, WidgetRef ref) async {
+    final double? counted = await showDialog<double>(
+      context: context,
+      builder: (BuildContext ctx) =>
+          _LateCountDialog(expected: shift.expectedClosingBalance),
+    );
+    if (counted == null || !context.mounted) return;
+
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(cashRepositoryProvider)
+          .recordLateShiftCount(shiftId: shift.id, countedCash: counted);
+      ref.invalidate(shiftByIdProvider(shift.id));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('اتسجّل المعدود — الفرق اتحسب على الوردية دي')),
+      );
+    } on Object {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذّر تسجيل المعدود — جرّب تاني')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!shift.isAutoClosed) {
+      return const SizedBox.shrink();
+    }
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final CompanyMember? member =
+        ref.watch(currentMemberProvider).valueOrNull;
+    final bool canCount = member != null && member.canManageMembers;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.cream,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  const Icon(Icons.lock_clock,
+                      size: 18, color: AppColors.warning),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: Text(
+                      'اتقفلت إجباريًا قبل اليوم الجديد',
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s6),
+              Text(
+                shift.awaitsCount
+                    ? 'المعدود لسه ما اتسجلش، والفرق مفتوح. سجّله عشان الفرق يتحسب على الوردية دي.'
+                    : 'المعدود اتسجل بعد القفل، والفرق محسوب على الوردية دي.',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              if (shift.awaitsCount && canCount) ...<Widget>[
+                const SizedBox(height: AppSpacing.s8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppButton(
+                    label: 'سجّل المعدود',
+                    icon: Icons.edit_note,
+                    variant: AppButtonVariant.outline,
+                    size: AppButtonSize.small,
+                    onPressed: () => _recordCount(context, ref),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// خانة واحدة: المعدود. المتوقع معروض جنبها عشان الفرق يبان قبل الحفظ.
+class _LateCountDialog extends StatefulWidget {
+  const _LateCountDialog({required this.expected});
+
+  final double? expected;
+
+  @override
+  State<_LateCountDialog> createState() => _LateCountDialogState();
+}
+
+class _LateCountDialogState extends State<_LateCountDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final double? value = double.tryParse(
+      readPastedNumber(_controller.text).normalized.trim(),
+    );
+    if (value == null || value < 0) return;
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double? expected = widget.expected;
+    return AlertDialog(
+      title: const Text('سجّل المعدود'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            expected == null
+                ? 'المتوقع مش متسجل.'
+                : 'المتوقع: ${AppFormatters.money(expected)}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'المعدود في الدرج',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        AppButton(
+          label: 'إلغاء',
+          variant: AppButtonVariant.text,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        AppButton(label: 'حفظ', onPressed: _submit),
+      ],
     );
   }
 }
