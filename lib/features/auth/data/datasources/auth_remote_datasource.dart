@@ -2,9 +2,12 @@ import 'dart:async';
 
 // lib/features/auth/data/datasources/auth_remote_datasource.dart
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
+import '../../../../core/services/google_sign_in_bootstrap.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_session_model.dart';
 
@@ -149,16 +152,34 @@ class AuthRemoteDataSource {
     return AuthSessionModel.fromSupabaseSession(session);
   }
 
+  /// Whether Google sign-in can run without a browser on this platform.
+  ///
+  /// Android and iOS draw the account picker themselves and hand the app a
+  /// Google ID token, so the user never leaves the app. Web and Windows keep
+  /// the browser flow.
+  static bool get _signsInWithGoogleNatively =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   /// Starts the Google OAuth flow.
   ///
-  /// On web, [Uri.base] resolves to the current page URL, which is exactly
-  /// the redirect target Supabase needs to send the user back to. On other
-  /// platforms a custom URL scheme is used; the mobile build configures
-  /// that scheme natively.
+  /// On Android and iOS the flow is native: no browser tab opens and nothing
+  /// has to redirect back, because the ID token comes from the plugin itself
+  /// and is exchanged for a Supabase session on the spot.
+  ///
+  /// This used to be the browser flow on every platform. On the APK that flow
+  /// cannot finish: it ends on `io.supabase.hesabi://login-callback`, and a
+  /// custom scheme only reaches the app when the manifest declares it. It did
+  /// not, so the user completed Google inside the browser and the app stayed
+  /// signed out.
+  ///
+  /// On web, [Uri.base] resolves to the current page URL, which is exactly the
+  /// redirect target Supabase needs to send the user back to.
   ///
   /// [LaunchMode.externalApplication] keeps the OAuth screen in the system
-  /// browser on mobile and in a full-page redirect on web, so the user
-  /// can complete the flow without the app interfering.
+  /// browser on the platforms that still use it and in a full-page redirect on
+  /// web, so the user can complete the flow without the app interfering.
   Future<void> signInWithOAuth() async {
     final SupabaseClient? client = _client;
     if (client == null) {
@@ -168,10 +189,52 @@ class AuthRemoteDataSource {
       );
     }
 
+    if (_signsInWithGoogleNatively) {
+      await _signInWithGoogleIdToken(client);
+      return;
+    }
+
     await client.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: _emailRedirectTo,
       authScreenLaunchMode: LaunchMode.externalApplication,
+    );
+  }
+
+  /// Signs in with the Google account the user picks on the device.
+  ///
+  /// Returns without a session when the user dismisses the account picker:
+  /// cancelling is not a failure, and the screen must not show an error for
+  /// it. Every other plugin error is a real one and is surfaced.
+  Future<void> _signInWithGoogleIdToken(SupabaseClient client) async {
+    final GoogleSignInAccount account;
+    try {
+      await GoogleSignInBootstrap.ensureInitialized();
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (error, stackTrace) {
+      if (error.code == GoogleSignInExceptionCode.canceled) return;
+      final String detail = error.description?.trim() ?? '';
+      throw AuthException(
+        type: AuthFailureType.unknown,
+        cause: 'Google sign-in failed (${error.code.name})'
+            '${detail.isEmpty ? '' : ': $detail'}',
+        stackTrace: stackTrace,
+      );
+    }
+
+    final String? idToken = account.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const AuthException(
+        type: AuthFailureType.unknown,
+        cause: _missingGoogleIdTokenMessage,
+      );
+    }
+
+    // The session this returns is the one the router acts on; it also reaches
+    // [authStateChanges], exactly like a password sign-in.
+    await client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
     );
   }
 
@@ -234,4 +297,8 @@ class AuthRemoteDataSource {
       'Supabase returned no session after a successful sign-in.';
   static const String _emptyUserMessage =
       'Supabase returned no user after a successful password update.';
+  static const String _missingGoogleIdTokenMessage =
+      'Google returned no ID token. The Android OAuth client for '
+      'com.itqanpos.hesabi and the release signing SHA-1 have to exist in the '
+      'same Google Cloud project as the web client this build was given.';
 }

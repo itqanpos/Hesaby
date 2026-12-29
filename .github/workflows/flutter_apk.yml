@@ -218,6 +218,63 @@ jobs:
           sed -i 's/android:label="hesabi"/android:label="حسابي"/' \
             android/app/src/main/AndroidManifest.xml
 
+      - name: Add the auth deep link (email confirmation and recovery links)
+        # Everything Supabase sends back from outside the app — the
+        # confirmation and recovery links in its emails — points at
+        # io.supabase.hesabi://login-callback (see `_emailRedirectTo` in
+        # auth_remote_datasource.dart). A custom scheme only reaches the app
+        # when the manifest declares it; without this filter Android hands the
+        # link to the browser and the app never sees the session.
+        #
+        # Google sign-in itself does not need this any more: on Android it runs
+        # natively and the ID token arrives from the plugin. android/ is
+        # generated on every run, so the filter is added here, not committed.
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sys
+
+          SCHEME = 'io.supabase.hesabi'
+          HOST = 'login-callback'
+
+          path = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          text = path.read_text()
+
+          if SCHEME in text:
+              print('the deep link is already in the manifest')
+              raise SystemExit(0)
+
+          if '</activity>' not in text:
+              print('::error::the generated manifest has no </activity>')
+              sys.exit(1)
+
+          # singleTop keeps the running activity: the callback then arrives as a
+          # new intent for the activity that is already showing the app, instead
+          # of starting a second copy of it. The Flutter template sets this
+          # already; it is only added if a future template drops it.
+          if 'android:launchMode' not in text:
+              text = text.replace(
+                  'android:name=".MainActivity"',
+                  'android:name=".MainActivity"\n'
+                  '            android:launchMode="singleTop"',
+                  1,
+              )
+
+          intent_filter = (
+              '            <intent-filter>\n'
+              '                <action android:name="android.intent.action.VIEW" />\n'
+              '                <category android:name="android.intent.category.DEFAULT" />\n'
+              '                <category android:name="android.intent.category.BROWSABLE" />\n'
+              f'                <data android:scheme="{SCHEME}" android:host="{HOST}" />\n'
+              '            </intent-filter>\n'
+          )
+
+          index = text.rfind('</activity>')
+          line_start = text.rfind('\n', 0, index) + 1
+          path.write_text(text[:line_start] + intent_filter + text[line_start:])
+          print(f'added {SCHEME}://{HOST} to the manifest')
+          PY
+
       - name: Set minSdkVersion 23 / compileSdkVersion 37 / targetSdkVersion 36
         run: |
           for f in android/app/build.gradle android/app/build.gradle.kts; do
