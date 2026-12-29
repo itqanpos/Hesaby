@@ -1,0 +1,80 @@
+name: Artifacts cleanup
+
+# الآرتيفاكتس بتاكل كوتة تخزين الحساب، ولما الكوتة تتملي كل بناء بيرفع آرتيفاكت بيفشل
+# (حصل في run 52485532093: «Artifact storage quota has been hit»). الوركفلو ده بيمسح
+# أي آرتيفاكت أقدم من ٣ أيام كل يوم، عشان الكوتة تفضل فاضية من غير تدخل يدوي.
+#
+# إعدادات الريبو (retention period) محتاجة صلاحية admin مش متاحة للتوكن، فالبديل ده.
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # كل يوم 03:00 UTC = 05:00 القاهرة
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'احتفظ بآرتيفاكتس آخر كام يوم'
+        required: false
+        default: '3'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: artifacts-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete artifacts older than the retention window
+        uses: actions/github-script@v7
+        env:
+          RETENTION_DAYS: ${{ github.event.inputs.days || '3' }}
+        with:
+          script: |
+            const days = parseInt(process.env.RETENTION_DAYS, 10) || 3;
+            const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            // بنجمع كل الصفحات الأول وبعدين نمسح — المسح أثناء الترقيم بيزحزح الصفحات
+            // فبيعدّي آرتيفاكتس من غير ما يمسحها.
+            const all = [];
+            for (let page = 1; ; page++) {
+              const { data } = await github.rest.actions.listArtifactsForRepo({
+                owner, repo, per_page: 100, page,
+              });
+              if (!data.artifacts.length) break;
+              all.push(...data.artifacts);
+              if (data.artifacts.length < 100) break;
+            }
+
+            const old = all.filter((a) => new Date(a.created_at) < cutoff);
+            let deleted = 0;
+            let freed = 0;
+            for (const a of old) {
+              try {
+                await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: a.id });
+                deleted += 1;
+                freed += a.size_in_bytes;
+              } catch (e) {
+                core.warning(`تعذر مسح ${a.id}: ${e.message}`);
+              }
+            }
+
+            core.info(
+              `إجمالي ${all.length} آرتيفاكت، أقدم من ${days} يوم: ${old.length}، ` +
+              `اتمسح ${deleted}، اتحرر ${(freed / 1048576).toFixed(0)} ميجا`,
+            );
+            await core.summary
+              .addHeading('Artifacts cleanup')
+              .addTable([
+                [{ data: 'البند', header: true }, { data: 'القيمة', header: true }],
+                ['إجمالي الآرتيفاكتس', String(all.length)],
+                [`أقدم من ${days} يوم`, String(old.length)],
+                ['اتمسح', String(deleted)],
+                ['اتحرر (ميجا)', (freed / 1048576).toFixed(0)],
+              ])
+              .write();
