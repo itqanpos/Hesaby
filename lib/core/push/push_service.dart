@@ -194,6 +194,16 @@ class PushService {
   Future<PushPermission> currentPermission() async {
     if (!await ensureInitialised()) return PushPermission.notAsked;
 
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      // أندرويد: الحالة الحقيقية هي «التطبيق مسموح له ينبّه» في النظام، مش
+      // مجرد إذن وقت التشغيل. المستخدم ممكن يقفل الإشعارات من إعدادات
+      // الموبايل بعد ما وافق، وساعتها فايربيز بترجّع denied برضه.
+      final bool? enabled = await androidNotificationsEnabled();
+      if (enabled != null) {
+        return enabled ? PushPermission.granted : PushPermission.denied;
+      }
+    }
+
     try {
       final NotificationSettings settings =
           await FirebaseMessaging.instance.getNotificationSettings();
@@ -216,6 +226,17 @@ class PushService {
   /// Asks the browser or the phone for permission. Returns the answer.
   Future<PushPermission> requestPermission() async {
     if (!await ensureInitialised()) return PushPermission.notAsked;
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      // أندرويد 13+: POST_NOTIFICATIONS إذن وقت تشغيل، ولازم يتطلب من
+      // التطبيق. من غير الطلب ده النظام بيرجّع denied من الأول، والتوكن
+      // ما بيتسجلش أصلاً — وده اللي كان بيوقف إشعارات الموبايل.
+      final bool? granted = await requestAndroidNotificationPermission();
+      if (granted != null) {
+        return granted ? PushPermission.granted : PushPermission.denied;
+      }
+      // البلجن ما جاوبش: بنكمّل على مسار فايربيز.
+    }
 
     try {
       final NotificationSettings settings =
@@ -288,6 +309,31 @@ class PushService {
 
     _lastApp = app;
 
+    // التوكن بيسجّل من خلال دالة على القاعدة، مش بكتابة مباشرة على الجدول:
+    // توكن فايربيز واحد للجهاز، ولو الجهاز ده دخل عليه حساب تاني قبل كده
+    // الصف بقى ملك الحساب القديم، و`upsert` من الحساب الجديد بيرفضه RLS
+    // («new row violates row-level security policy») — فالتوكن يفضل
+    // ما اتسجلش للأبد مهما دوس «جرّب تاني». الدالة بتنقل ملكية التوكن
+    // للحساب اللي داخل دلوقتي.
+    try {
+      await client.rpc<dynamic>(
+        'register_device_token',
+        params: <String, dynamic>{
+          'p_token': token,
+          'p_platform': kIsWeb ? 'web' : 'android',
+          'p_app': app,
+        },
+      );
+      AppLogger.info('Push token registered for ${kIsWeb ? 'web' : 'android'}.');
+      return true;
+    } on Object catch (error) {
+      // قاعدة لسه ما اترقّت (الدالة مش موجودة): بنرجع للكتابة المباشرة.
+      if (!_looksLikeMissingFunction(error)) {
+        AppLogger.warning('Push token could not be stored: $error');
+        return false;
+      }
+    }
+
     try {
       await client.from(tableName).upsert(
         <String, dynamic>{
@@ -306,6 +352,24 @@ class PushService {
       AppLogger.warning('Push token could not be stored: $error');
       return false;
     }
+  }
+
+  /// هل الفشل معناه إن دالة التسجيل مش موجودة على القاعدة؟
+  bool _looksLikeMissingFunction(Object error) {
+    final String text = error.toString().toLowerCase();
+    return text.contains('could not find the function') ||
+        text.contains('pgrst202') ||
+        text.contains('does not exist');
+  }
+
+  /// يفتح إعدادات إشعارات التطبيق في النظام.
+  ///
+  /// أندرويد ما بيعرضش نافذة الإذن تاني بعد رفض دائم، فده الطريق الوحيد
+  /// لتفعيلها من جديد.
+  Future<bool> openNotificationSettings() async {
+    if (kIsWeb) return false;
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    return openAndroidNotificationSettings();
   }
 
   /// Removes the token on sign-out so a shared device stops receiving alerts

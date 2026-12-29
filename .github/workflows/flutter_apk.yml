@@ -393,6 +393,16 @@ jobs:
             sed -i '/<application/i\    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />' "$MANIFEST"
             sed -i '/<application/i\    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />' "$MANIFEST"
           fi
+          # أندرويد 13+: من غير POST_NOTIFICATIONS في المانيفست النظام بيرفض
+          # إذن الإشعارات من الأول، فالتوكن ما بيتسجلش والإشعارات ما بتوصلش.
+          # البلجنز بتعلنها، وبنكتبها هنا صريحة عشان ما تتشالش لو بلجن اتغير.
+          if ! grep -q 'android.permission.POST_NOTIFICATIONS' "$MANIFEST"; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' "$MANIFEST"
+          fi
+          if ! grep -q 'android.permission.POST_NOTIFICATIONS' "$MANIFEST"; then
+            echo "::error::POST_NOTIFICATIONS is missing from AndroidManifest.xml"
+            exit 1
+          fi
           if ! grep -q 'android.permission.WRITE_EXTERNAL_STORAGE' "$MANIFEST"; then
             sed -i '/<application/i\    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />' "$MANIFEST"
           fi

@@ -85,6 +85,13 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
     final bool denied = status.state == PushState.denied || unsupported;
     final bool failed = status.state == PushState.failed;
     final bool busy = status.isBusy;
+    // «جرّب تاني» بيظهر في حالتين بس: النظام رفض الإذن (ممكن يقبل لو
+    // لسه بيسمح بالنافذة)، أو التسجيل فشل. الحالات اللي المتصفح نفسه مش
+    // بيدعمها مالهاش زرار، لأن مفيش حاجة تتجرب.
+    final bool canRetry = status.state == PushState.denied || failed;
+    // الرفض الدائم على أندرويد ما بيعرضش النافذة تاني، فبنفتح إعدادات
+    // التطبيق في النظام بدل ما نفضل نطلب من غير فايدة.
+    final bool canOpenSettings = status.state == PushState.denied;
 
     final IconData icon = needsHomeScreen
         ? Icons.add_to_home_screen
@@ -103,7 +110,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
             : unsupported
                 ? 'المتصفح ده مش بيدعم الإشعارات'
                 : denied
-                    ? 'الإشعارات متقفلة من المتصفح'
+                    ? 'الإشعارات مقفولة على الجهاز'
                     : failed
                         ? 'مقدرناش نفعّل الإشعارات'
                         : 'فعّل الإشعارات على الجهاز';
@@ -119,7 +126,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                 ? 'افتح حسابي من Chrome أو Safari. المتصفح اللي جوّه واتساب '
                     'أو فيسبوك مش بيدعم الإشعارات.'
                 : denied
-                    ? 'فعّلها من إعدادات الموقع في المتصفح، وبعدين ارجع هنا تاني.'
+                    ? 'فعّلها من إعدادات الإشعارات، وبعدين ارجع هنا تاني.'
                     : failed
                         ? (status.message ?? 'حصل خطأ غير متوقع.')
                         : 'هيوصلك تنبيه أول ما يحصل جديد: مخزون قرب يخلص، '
@@ -170,32 +177,45 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                       height: 1.5,
                     ),
                   ),
-                  if (!denied) ...<Widget>[
+                  if (canRetry || !unsupported) ...<Widget>[
                     const SizedBox(height: AppSpacing.s10),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FilledButton.tonalIcon(
-                        onPressed: busy
-                            ? null
-                            : () => ref
-                                .read(pushStatusProvider.notifier)
-                                .enable(app: widget.app),
-                        icon: busy
-                            ? const SizedBox(
-                                width: AppSpacing.s16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.notifications_active, size: 18),
-                        label: Text(
-                          busy
-                              ? 'بنفعّل...'
-                              : failed
-                                  ? 'جرّب تاني'
-                                  : 'تفعيل',
+                    Wrap(
+                      spacing: AppSpacing.s8,
+                      runSpacing: AppSpacing.s4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        FilledButton.tonalIcon(
+                          onPressed: busy
+                              ? null
+                              : () => ref
+                                  .read(pushStatusProvider.notifier)
+                                  .enable(app: widget.app),
+                          icon: busy
+                              ? const SizedBox(
+                                  width: AppSpacing.s16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              : const Icon(Icons.notifications_active,
+                                  size: 18),
+                          label: Text(
+                            busy
+                                ? 'بنفعّل...'
+                                : canRetry
+                                    ? 'جرّب تاني'
+                                    : 'تفعيل',
+                          ),
                         ),
-                      ),
+                        if (canOpenSettings) ...<Widget>[
+                          TextButton(
+                            onPressed: () => ref
+                                .read(pushStatusProvider.notifier)
+                                .openSettings(),
+                            child: const Text('إعدادات الإشعارات'),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ],

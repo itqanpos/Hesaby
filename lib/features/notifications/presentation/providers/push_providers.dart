@@ -105,14 +105,11 @@ class PushController extends Notifier<PushStatus> {
       }
 
       PushPermission permission = await service.currentPermission();
-      if (permission == PushPermission.notAsked) {
-        if (await _permissionAskedBefore()) {
-          // اتسأل قبل كده والنظام لسه بيقول «ما اتقررش». الحالة دي معناها
-          // إن الإذن محتاج يتقرا من جديد لما التطبيق يرجع من إعدادات
-          // الموبايل — وده شغل `refresh`. مفيش داعي نزن على المستخدم.
-          state = const PushStatus(PushState.idle);
-          return;
-        }
+      // على أندرويد الحالة بتبان «مرفوضة» قبل ما نسأل أصلاً، لأن النظام
+      // بيقول denied لأي تطبيق لسه ما طلبش POST_NOTIFICATIONS. فالسؤال
+      // بيعتمد على علم «سألنا قبل كده»، مش على قراءة الحالة.
+      if (permission != PushPermission.granted &&
+          !await _permissionAskedBefore()) {
         permission = await service.requestPermission();
         // العلم بيتكتب **بعد** ما النافذة ترد: لو التطبيق اتقفل والنافذة
         // مفتوحة، مايتسجلش «سألنا» على سؤال ما حصلش.
@@ -143,6 +140,13 @@ class PushController extends Notifier<PushStatus> {
     required PushService service,
     required String app,
   }) async {
+    // من غير مستخدم مسجّل مفيش صف يتكتب. الحالة دي مش فشل: الراوتر بينادي
+    // autoRegister تاني بعد الدخول، والكارت بيفضل «فعّل» لحد ساعتها.
+    if (!service.hasSignedInUser) {
+      state = const PushStatus(PushState.idle);
+      return;
+    }
+
     final String? token = await service.token();
     if (token == null || token.isEmpty) {
       state = const PushStatus(
@@ -246,6 +250,14 @@ class PushController extends Notifier<PushStatus> {
     }
 
     await _registerGranted(service: service, app: app);
+  }
+
+  /// يفتح إعدادات إشعارات التطبيق في النظام.
+  ///
+  /// أندرويد ما بيعرضش نافذة الإذن تاني بعد رفض دائم، فالزرار ده هو الطريق
+  /// الوحيد لتفعيلها من جديد. بعد الرجوع للتطبيق `refresh` بيقرا الحالة.
+  Future<void> openSettings() async {
+    await ref.read(pushServiceProvider).openNotificationSettings();
   }
 }
 
