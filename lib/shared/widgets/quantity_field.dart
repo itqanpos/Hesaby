@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../core/money/latin_digits_formatter.dart';
 
 /// خانة كمية بتتكتب بالإيد.
 ///
@@ -106,7 +107,7 @@ class _QuantityFieldState extends State<QuantityField> {
         textAlign: TextAlign.center,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: <TextInputFormatter>[
-          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+          const LatinDigitsFormatter(maxDecimals: 2),
         ],
         style: const TextStyle(fontSize: AppFontSize.f13_5, fontWeight: FontWeight.w800),
         decoration: InputDecoration(

@@ -9,6 +9,7 @@ import 'package:flutter_localizations/src/widgets_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/input/digit_key_tracker.dart';
 import '../core/preferences/app_preferences_providers.dart';
 import '../core/telemetry/telemetry.dart';
 import '../core/utils/formatters.dart';
@@ -97,12 +98,14 @@ class HesabiApp extends ConsumerWidget {
         // مستمع دورة حياة التطبيق فوق الراوتر مش جوّه الهيدر: شاشات الديسكتوب
         // بتشيل الهيدر خالص (`hideAppBar: true`)، فكان المستمع بيتشال معاه
         // وحالة الوردية بتفضل قديمة لحد reload — نفس مشكلة تاب الويب.
-        return ShiftStatusRefresher(
+        return DigitKeyTracker(
+          child: ShiftStatusRefresher(
           // سياسة الوردية اليومية (فتح تلقائي / قفل إجباري) فوق الراوتر
           // زي مستمع الحالة: بتشتغل أول ما الإعدادات والشركة يبقوا جاهزين،
           // مش جوّه شاشة معيّنة.
-          child: ShiftAutoPolicy(
-            child: child ?? const SizedBox.shrink(),
+            child: ShiftAutoPolicy(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

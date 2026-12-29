@@ -12,6 +12,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../providers/sales_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// The two operations the adjustment sheet can perform.
 ///
@@ -525,7 +526,7 @@ class _AmountField extends StatelessWidget {
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        const LatinDigitsFormatter(),
       ],
       decoration: InputDecoration(
         hintText: '0',

@@ -3,11 +3,12 @@
 // تسجيل حالة موظف في يوم: الحالة + وقت الحضور + وقت الانصراف.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextInputFormatter;
+import 'package:flutter/services.dart' show TextInputFormatter;
 
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../domain/entities/employee.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// نتيجة الشيت: الحالة المطلوبة والأوقات.
 class AttendanceSheetResult {
@@ -254,7 +255,7 @@ class _AttendanceStatusSheetState extends State<_AttendanceStatusSheet> {
                             decimal: true),
                         // أرقام بس — نفس قاعدة باقي خانات الشيت.
                         inputFormatters: <TextInputFormatter>[
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                          const LatinDigitsFormatter(),
                         ],
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.ltr,

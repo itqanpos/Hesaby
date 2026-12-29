@@ -2,6 +2,7 @@
 
 import 'package:flutter/services.dart';
 
+import 'latin_digits_formatter.dart';
 import 'pasted_number.dart';
 
 /// A formatter for money and quantity fields that cannot silently change what
@@ -33,6 +34,18 @@ class PasteSafeNumberInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
+    // لو اللوحة بعتت حرف أو رمز مكان الرقم اللي الكاشير داس عليه (لوحة عربي
+    // على ويندوز)، بنحط الرقم الصح بدله قبل أي حاجة تانية: إحنا عارفين هو داس
+    // على أنهي زرار، فمفيش تخمين هنا.
+    final String replaced =
+        substitutePhysicalDigit(oldValue.text, newValue.text);
+    if (replaced != newValue.text) {
+      newValue = TextEditingValue(
+        text: replaced,
+        selection: TextSelection.collapsed(offset: replaced.length),
+      );
+    }
+
     // نص لسه بيتكوّن من لوحة المفاتيح (IME): إعادة كتابة القيمة وسط التكوين
     // بتلغي التكوين، فالحرف ما بيتثبتش أصلًا — على الويب بلوحة عربية خانة
     // المبلغ بتبان كأنها مش بتقبل كتابة، وباقي الخانات العادية (اللي بتستخدم

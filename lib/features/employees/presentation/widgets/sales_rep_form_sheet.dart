@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../app/theme/app_colors.dart';
@@ -324,8 +325,9 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'[0-9+\-\s]'),
+                    const LatinDigitsFormatter(
+                      allowDecimal: false,
+                      extraCharacters: '+ -',
                     ),
                   ],
                 ),

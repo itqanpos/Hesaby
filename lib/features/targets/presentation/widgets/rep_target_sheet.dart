@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../data/repositories/targets_repository.dart';
 import '../../domain/entities/rep_target_info.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// نوع الإعداد اللي بيتعدّل من الشيت.
 enum _TargetKind {
@@ -246,7 +247,7 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  const LatinDigitsFormatter(),
                 ],
                 decoration: InputDecoration(
                   labelText: _kind == _TargetKind.monthlyTarget

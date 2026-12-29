@@ -17,6 +17,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../domain/repositories/employee_salary_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/payroll_providers.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 Future<bool?> showSalaryFormSheet({
   required BuildContext context,
@@ -706,7 +707,7 @@ class _MoneyField extends StatelessWidget {
       enabled: enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        const LatinDigitsFormatter(),
       ],
       decoration: InputDecoration(
         labelText: label,
@@ -819,7 +820,7 @@ class _NumberField extends StatelessWidget {
       enabled: enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        const LatinDigitsFormatter(),
       ],
       decoration: InputDecoration(
         labelText: label,

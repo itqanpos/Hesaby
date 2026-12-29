@@ -22,6 +22,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/presentation/widgets/report_print_action.dart';
 import '../../domain/entities/price_quote.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// عرض أسعار — a printable / shareable quote of the catalog.
 ///
@@ -653,7 +654,7 @@ class _NumberField extends StatelessWidget {
       onChanged: (String _) => onChanged(),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+        const LatinDigitsFormatter(),
       ],
       textAlign: TextAlign.center,
       decoration: InputDecoration(

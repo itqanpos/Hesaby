@@ -11,6 +11,7 @@ import '../../domain/entities/employee.dart';
 import '../../domain/repositories/employee_repository.dart';
 import '../providers/employee_providers.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Opens the employee add/edit sheet.
 ///
@@ -295,7 +296,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.digitsOnly,
+                    const LatinDigitsFormatter(allowDecimal: false),
                     LengthLimitingTextInputFormatter(20),
                   ],
                   decoration: const InputDecoration(
@@ -312,7 +313,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    const LatinDigitsFormatter(),
                   ],
                   decoration: InputDecoration(
                     labelText: 'الراتب الأساسي *',

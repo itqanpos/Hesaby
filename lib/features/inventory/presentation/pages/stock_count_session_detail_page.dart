@@ -23,6 +23,7 @@ import '../providers/inventory_providers.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
 import '../../../../core/utils/post_commit.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Detail page of a single stock-count session.
 ///
@@ -568,7 +569,7 @@ class _CountItemDialogState extends State<_CountItemDialog> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  const LatinDigitsFormatter(),
                 ],
                 decoration: InputDecoration(
                   labelText: 'الكمية الفعلية $unit',

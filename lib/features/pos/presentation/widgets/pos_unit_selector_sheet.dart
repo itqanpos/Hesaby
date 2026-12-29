@@ -22,6 +22,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Opens the POS unit selector sheet for [product].
 ///
@@ -509,9 +510,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                                   decimal: true,
                                 ),
                                 inputFormatters: <TextInputFormatter>[
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[0-9.]'),
-                                  ),
+                                  const LatinDigitsFormatter(),
                                 ],
                                 decoration: const InputDecoration(
                                   border: OutlineInputBorder(),
@@ -553,9 +552,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                             decimal: true,
                           ),
                           inputFormatters: <TextInputFormatter>[
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9.]'),
-                            ),
+                            const LatinDigitsFormatter(),
                           ],
                           decoration: InputDecoration(
                             border: const OutlineInputBorder(),

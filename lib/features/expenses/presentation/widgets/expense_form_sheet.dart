@@ -13,6 +13,7 @@ import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expense_repository.dart';
 import '../providers/expense_providers.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Bottom sheet to add or edit an expense.
 ///
@@ -287,7 +288,7 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    const LatinDigitsFormatter(),
                   ],
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall?.copyWith(

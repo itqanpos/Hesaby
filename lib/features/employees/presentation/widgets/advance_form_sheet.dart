@@ -11,6 +11,7 @@ import '../../domain/entities/employee.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/employee_providers.dart';
 import '../providers/payroll_providers.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Bottom sheet to record a new advance for an employee.
 ///
@@ -224,7 +225,7 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    const LatinDigitsFormatter(),
                   ],
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall?.copyWith(
