@@ -10,10 +10,10 @@ import '../../../../shared/widgets/app_feedback.dart';
 
 /// "Sign in with Google" button.
 ///
-/// Launches the OAuth flow in the system browser. The actual session
-/// arrives asynchronously through [authProvider]; when it lands, the
-/// router redirects automatically — this button only needs to trigger
-/// the flow and surface the ability to launch it.
+/// Starts the Google flow: the OS account picker on Android and iOS, a browser
+/// redirect on web. Either way the session arrives asynchronously through
+/// [authProvider]; when it lands, the router redirects automatically — this
+/// button only needs to trigger the flow and surface the failures.
 ///
 /// On failure (e.g. Supabase provider not configured, network error) a
 /// SnackBar shows a translated message, and the app stays on the current

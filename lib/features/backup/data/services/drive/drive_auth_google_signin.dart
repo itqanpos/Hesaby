@@ -2,6 +2,7 @@
 
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../../../core/services/google_sign_in_bootstrap.dart';
 import 'drive_auth.dart';
 import 'drive_config.dart';
 import 'drive_oauth.dart';
@@ -17,19 +18,16 @@ class GoogleSignInDriveAuth implements DriveAuth {
   GoogleSignInDriveAuth({required DriveConfig config}) : _config = config;
 
   final DriveConfig _config;
-  bool _initialized = false;
 
-  Future<void> _ensureInitialized() async {
-    if (_initialized) return;
-    // Android needs the web client of the same Google Cloud project as the
-    // serverClientId. Without it the SDK cannot talk to Credential Manager and
-    // fails with clientConfigurationError.
-    await GoogleSignIn.instance.initialize(
-      serverClientId:
-          kGoogleServerClientId.isEmpty ? null : kGoogleServerClientId,
-    );
-    _initialized = true;
-  }
+  /// Android needs the web client of the same Google Cloud project as the
+  /// serverClientId. Without it the SDK cannot talk to Credential Manager and
+  /// fails with clientConfigurationError.
+  ///
+  /// The initialization itself is shared with the Google sign-in button, which
+  /// uses the same SDK singleton: the plugin wants it to happen once per
+  /// process, so both features go through [GoogleSignInBootstrap].
+  Future<void> _ensureInitialized() =>
+      GoogleSignInBootstrap.ensureInitialized();
 
   @override
   bool get isAvailable => true;

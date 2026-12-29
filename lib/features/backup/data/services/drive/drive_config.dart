@@ -2,6 +2,13 @@
 
 import 'drive_platform.dart';
 
+// The web client id is shared with Google sign-in, so it is declared in core
+// and re-exported here: the Drive code keeps a single import for it. The file it
+// comes from is plain Dart on purpose — `tool/aot_env_smoke.dart` compiles this
+// library without Flutter.
+export '../../../../../core/services/google_client_id.dart'
+    show kGoogleServerClientId;
+
 /// The one Google scope this app asks for.
 ///
 /// `drive.file` is a per-file grant: the app can only see and touch files it
@@ -24,21 +31,11 @@ const String kDriveFolderName = 'Hesaby Backups';
 /// throws at runtime on some targets instead of returning the value the build
 /// was compiled with, which is how the export screen broke on a release APK.
 /// Every environment read belongs in a `const` like these.
-/// Web OAuth client ID, passed to Google Sign-In on Android as the
-/// `serverClientId`.
 ///
-/// Android does not take a client ID from the code: the plugin asks Google's
-/// Credential Manager, which needs the *web* client of the same Google Cloud
-/// project. Without it the SDK fails with
-/// `GoogleSignInExceptionCode.clientConfigurationError`
-/// ("serverClientId must be provided on Android"), which is what a backup to
-/// Drive hit on Android even though the package name and signing SHA-1 were
-/// registered correctly.
-///
-/// Injected, never hardcoded: a web client ID is public, but it belongs to the
-/// build, not to the source.
-const String kGoogleServerClientId =
-    String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+/// `kGoogleServerClientId` — the web OAuth client id Google Sign-In needs on
+/// Android as `serverClientId` — moved to `core/services/google_client_id.dart`
+/// when the Google sign-in button started using the same SDK, and is
+/// re-exported from this file.
 
 /// The Android application id. Only used to name it in an error message, so a
 /// configuration failure points at the exact package that has to be registered
