@@ -218,6 +218,8 @@ class Shift extends Equatable {
     this.actualClosingBalance,
     this.difference,
     this.notes,
+    this.closeReason = 'manual',
+    this.countedLate = false,
   });
 
   final String id;
@@ -247,6 +249,19 @@ class Shift extends Equatable {
 
   /// counted - expected at closing. Positive means more cash than expected.
   final double? variance;
+
+  /// `manual` = اتقفلت بإيد، `auto` = اتقفلت إجباريًا قبل اليوم الجديد.
+  final String closeReason;
+
+  /// المعدود اتسجل بعد القفل الإجباري (تصحيح).
+  final bool countedLate;
+
+  /// اتقفلت إجباريًا من غير ما حد يعدّ الفلوس: التقرير بيقول كده،
+  /// والفرق بيفضل «لسه ما اتسجلش» لحد ما حد يسجّل المعدود.
+  bool get isAutoClosed => closeReason == 'auto';
+
+  /// اتقفلت إجباريًا والمعدود لسه فاضي — يعني الفرق مفتوح.
+  bool get awaitsCount => isAutoClosed && countedCash == null;
 
   bool get isOpen => status == 'open';
 

@@ -59,6 +59,8 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    bool? shiftAutoOpen,
+    bool? shiftAutoClose,
     String? workStartTime,
     int? restWeekday,
     bool clearRestWeekday = false,
@@ -97,6 +99,12 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       }
       if (requireShiftClose != null) {
         payload['require_shift_close'] = requireShiftClose;
+      }
+      if (shiftAutoOpen != null) {
+        payload['shift_auto_open'] = shiftAutoOpen;
+      }
+      if (shiftAutoClose != null) {
+        payload['shift_auto_close'] = shiftAutoClose;
       }
       if (workStartTime != null) {
         payload['work_start_time'] = workStartTime;
@@ -173,6 +181,10 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       // عمود جديد: الشركات اللي لسه ما اتنفذتش عليها الميجريشن بترجع null،
       // والافتراضي «مش مشدّد» زي قرار 19 ديسمبر.
       requireShiftClose: _optionalBool(map, 'require_shift_close') ?? false,
+      // إعدادين جداد (29 ديسمبر): الشركات اللي لسه ما اتنفذتش عليها
+      // الميجريشن بترجع null، والافتراضي «مقفول» = نفس السلوك القديم.
+      shiftAutoOpen: _optionalBool(map, 'shift_auto_open') ?? false,
+      shiftAutoClose: _optionalBool(map, 'shift_auto_close') ?? false,
       workStartTime: _workStartTime(map['work_start_time']),
       restWeekday: (map['rest_weekday'] as num?)?.toInt(),
       receiptFooter: _requireString(map, 'receipt_footer'),

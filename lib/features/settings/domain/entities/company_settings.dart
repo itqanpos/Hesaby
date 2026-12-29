@@ -40,6 +40,8 @@ class CompanySettings extends Equatable {
     required this.allowCreditSale,
     required this.receiptFooter,
     this.requireShiftClose = false,
+    this.shiftAutoOpen = false,
+    this.shiftAutoClose = false,
     this.workStartTime = '09:00',
     this.restWeekday,
     required this.printFontScale,
@@ -62,6 +64,8 @@ class CompanySettings extends Equatable {
         allowSaleWithoutStock: false,
         allowCreditSale: true,
         requireShiftClose: false,
+        shiftAutoOpen: false,
+        shiftAutoClose: false,
         workStartTime: '09:00',
         receiptFooter: 'شكرًا لتعاملكم معنا',
         printFontScale: 1.0,
@@ -90,6 +94,19 @@ class CompanySettings extends Equatable {
   /// والشاشة بتنبه تقفلها.
   /// مشغّل: سلوك ما قبل 19 ديسمبر — أي حركة كاش محتاجة وردية مفتوحة النهاردة.
   final bool requireShiftClose;
+
+  /// «فتح الوردية تلقائيًا كل يوم» (`company_settings.shift_auto_open`).
+  ///
+  /// مشغّل: أول ما المستخدم يفتح التطبيق في يوم جديد بتتفتح له وردية
+  /// بالرصيد الموجود في الدرج (المتوقع في آخر وردية مقفولة) — من غير زرار
+  /// ومن غير كتابة رصيد. مقفول: الوردية بتتفتح بإيد زي ما هي.
+  final bool shiftAutoOpen;
+
+  /// «قفل الوردية إجباري» (`company_settings.shift_auto_close`).
+  ///
+  /// مشغّل: أي وردية من يوم سابق بتتقفل قبل اليوم الجديد (12 بالليل)،
+  /// والمعدود بيفضل فاضي والفرق بيفضل مفتوح في التقرير لحد ما حد يسجّله.
+  final bool shiftAutoClose;
 
   /// ساعة بداية العمل بصيغة `HH:mm` (`company_settings.work_start_time`).
   /// منها بيتحسب التأخير — **تقرير بس، مفيش خصم**.
@@ -146,6 +163,8 @@ class CompanySettings extends Equatable {
         allowSaleWithoutStock,
         allowCreditSale,
         requireShiftClose,
+        shiftAutoOpen,
+        shiftAutoClose,
         workStartTime,
         restWeekday,
         receiptFooter,
@@ -168,6 +187,8 @@ class CompanySettings extends Equatable {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    bool? shiftAutoOpen,
+    bool? shiftAutoClose,
     String? workStartTime,
     int? restWeekday,
     bool clearRestWeekday = false,
@@ -192,6 +213,8 @@ class CompanySettings extends Equatable {
           allowSaleWithoutStock ?? this.allowSaleWithoutStock,
       allowCreditSale: allowCreditSale ?? this.allowCreditSale,
       requireShiftClose: requireShiftClose ?? this.requireShiftClose,
+      shiftAutoOpen: shiftAutoOpen ?? this.shiftAutoOpen,
+      shiftAutoClose: shiftAutoClose ?? this.shiftAutoClose,
       workStartTime: workStartTime ?? this.workStartTime,
       restWeekday: clearRestWeekday ? null : (restWeekday ?? this.restWeekday),
       receiptFooter: receiptFooter ?? this.receiptFooter,

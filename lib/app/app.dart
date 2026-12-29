@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/arabic_localizations.dart';
 import '../l10n/app_localizations_ar.dart';
 import '../shared/widgets/shift_status_refresher.dart';
+import '../features/cash/presentation/widgets/shift_auto_policy.dart';
 import 'config/app_constants.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -97,7 +98,12 @@ class HesabiApp extends ConsumerWidget {
         // بتشيل الهيدر خالص (`hideAppBar: true`)، فكان المستمع بيتشال معاه
         // وحالة الوردية بتفضل قديمة لحد reload — نفس مشكلة تاب الويب.
         return ShiftStatusRefresher(
-          child: child ?? const SizedBox.shrink(),
+          // سياسة الوردية اليومية (فتح تلقائي / قفل إجباري) فوق الراوتر
+          // زي مستمع الحالة: بتشتغل أول ما الإعدادات والشركة يبقوا جاهزين،
+          // مش جوّه شاشة معيّنة.
+          child: ShiftAutoPolicy(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       localizationsDelegates: const <LocalizationsDelegate<Object>>[
