@@ -132,10 +132,8 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
-      - name: Upload Web build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: flutter-web-build
-          path: build/web
-          retention-days: 7
-          if-no-files-found: error
+      # مفيش رفع آرتيفاكت للويب بقصد: الـdeploy على Cloudflare
+      # (flutter_web_deploy_cloudflare.yml) بيبني الويب بنفسه وبيبني نسخة
+      # الـrelease من جديد، ومفيش أي download-artifact في الريبو. الرفع كان
+      # بيستهلك كوتة التخزين ويوقّف CI على main لما الكوتة تتملي
+      # (runs 52499709524 و52496782590).
