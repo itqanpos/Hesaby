@@ -3,8 +3,10 @@
 import 'drive_platform.dart';
 
 // The web client id is shared with Google sign-in, so it is declared in core
-// and re-exported here: the Drive code keeps a single import for it.
-export '../../../../../core/services/google_sign_in_bootstrap.dart'
+// and re-exported here: the Drive code keeps a single import for it. The file it
+// comes from is plain Dart on purpose — `tool/aot_env_smoke.dart` compiles this
+// library without Flutter.
+export '../../../../../core/services/google_client_id.dart'
     show kGoogleServerClientId;
 
 /// The one Google scope this app asks for.
@@ -31,9 +33,9 @@ const String kDriveFolderName = 'Hesaby Backups';
 /// Every environment read belongs in a `const` like these.
 ///
 /// `kGoogleServerClientId` — the web OAuth client id Google Sign-In needs on
-/// Android as `serverClientId` — moved to
-/// `core/services/google_sign_in_bootstrap.dart` when the Google sign-in button
-/// started using the same SDK, and is re-exported from this file.
+/// Android as `serverClientId` — moved to `core/services/google_client_id.dart`
+/// when the Google sign-in button started using the same SDK, and is
+/// re-exported from this file.
 
 /// The Android application id. Only used to name it in an error message, so a
 /// configuration failure points at the exact package that has to be registered
