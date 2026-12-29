@@ -20,6 +20,7 @@ import '../providers/sales_providers.dart';
 import '../widgets/return_failure_text.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Opens the "create sale return" dialog for [sale].
 ///
@@ -797,7 +798,7 @@ class _ReturnItemRow extends StatelessWidget {
                       decimal: true,
                     ),
                     inputFormatters: <TextInputFormatter>[
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      const LatinDigitsFormatter(),
                       // «02» و«.» و«1.2.3» كلهم كانوا بيعدّوا ويترفضوا بعدين.
                       TextInputFormatter.withFunction(
                         (TextEditingValue oldValue, TextEditingValue newValue) {

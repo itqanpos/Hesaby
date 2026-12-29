@@ -13,6 +13,7 @@ import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
 import 'shift_gate.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 Future<CashTransaction?> showAddCashTransactionSheet({
   required BuildContext context,
@@ -448,7 +449,7 @@ class _AddCashTransactionSheetState
                   enabled: !_isSubmitting,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    const LatinDigitsFormatter(),
                   ],
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall?.copyWith(

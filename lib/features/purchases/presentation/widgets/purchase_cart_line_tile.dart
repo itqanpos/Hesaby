@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../domain/entities/purchase_cart_line.dart';
 import '../state/purchase_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Column widths shared by the cart rows and their header, so the numbers
 /// stay in one column down the list.
@@ -449,7 +450,7 @@ class _CartNumberCell extends StatelessWidget {
           textAlign: TextAlign.center,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            const LatinDigitsFormatter(),
           ],
           textInputAction: TextInputAction.done,
           style: style,

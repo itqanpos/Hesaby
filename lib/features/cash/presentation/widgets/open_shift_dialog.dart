@@ -1,6 +1,5 @@
 // lib/features/cash/presentation/widgets/open_shift_dialog.dart
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -8,6 +7,7 @@ import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 Future<Shift?> showOpenShiftDialog({required BuildContext context}) {
   return showDialog<Shift>(context: context, barrierDismissible: false, builder: (_) => const _OpenShiftDialog());
@@ -75,7 +75,7 @@ class _OpenShiftDialogState extends ConsumerState<_OpenShiftDialog> {
             controller: _amountController,
             enabled: !_isSubmitting,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+            inputFormatters: [const LatinDigitsFormatter()],
             textAlign: TextAlign.center,
             decoration: InputDecoration(labelText: 'الرصيد الافتتاحي', hintText: '0.00', border: OutlineInputBorder(), suffixText: AppFormatters.amountSymbol),
             validator: (v) {

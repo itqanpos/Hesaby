@@ -30,6 +30,7 @@ import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/post_commit.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// صفحة إنشاء مرتجع مستقل (Standalone Return).
 class SaleReturnFormPage extends ConsumerStatefulWidget {
@@ -1063,7 +1064,7 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
                     decimal: true,
                   ),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    const LatinDigitsFormatter(),
                   ],
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: AppFontSize.f13),
@@ -1094,7 +1095,7 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
                     decimal: true,
                   ),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    const LatinDigitsFormatter(),
                   ],
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: AppFontSize.f13),

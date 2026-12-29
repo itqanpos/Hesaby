@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/purchase_cart.dart';
 import '../state/purchase_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// Bottom panel: totals + discount/tax + save actions.
 class PurchaseBottomPanel extends ConsumerStatefulWidget {
@@ -173,7 +174,7 @@ class _PurchaseBottomPanelState
                     textAlign: TextAlign.center,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: <TextInputFormatter>[
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      const LatinDigitsFormatter(),
                     ],
                     onChanged: _onPaidAmountChanged,
                     decoration: InputDecoration(
@@ -374,7 +375,7 @@ class _SmallNumberField extends StatelessWidget {
       textAlign: TextAlign.center,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        const LatinDigitsFormatter(),
       ],
       onChanged: onChanged,
       decoration: InputDecoration(

@@ -21,6 +21,7 @@ import '../../../products/domain/entities/product.dart';
 import '../../../products/presentation/pages/product_form_page.dart';
 import '../../domain/entities/invoice_scan.dart';
 import '../../domain/services/product_match.dart';
+import '../../../../core/money/latin_digits_formatter.dart';
 
 /// اللي الشاشة بترجّعه للفورم لما المستخدم يحفظ مسودة أو يأكد.
 class ScannedPurchaseDraft {
@@ -1255,7 +1256,7 @@ class _EditableCell extends StatelessWidget {
               textAlign: TextAlign.center,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                const LatinDigitsFormatter(),
               ],
               onSubmitted: (_) => onDone(),
               style: TextStyle(
