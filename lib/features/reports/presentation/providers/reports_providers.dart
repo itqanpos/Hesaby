@@ -314,6 +314,27 @@ class LowStockNotifier extends AsyncNotifier<List<LowStockItem>> {
         (CompanyContextState s) => s.currentBranch?.id,
       ),
     );
+    // بنختار الحقلين دول لوحدهم عشان أي تغيير تاني في السياق ما يعملش
+    // استعلام جديد؛ الاستعلام بيتنادى بس لما الفرع نفسه يتغيّر.
+    final bool branchesLoading = ref.watch(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.isLoadingBranches,
+      ),
+    );
+    final bool hasBranches = ref.watch(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.branches.isNotEmpty,
+      ),
+    );
+    // سياق الشركة بيتركّب على مرحلتين: الشركة الأول، وبعدها الفروع. الاستعلام
+    // قبل ما الفروع توصل بيتبعت بالفرع الفاضي، وبعدها بيتكرر بالفرع الصح —
+    // القياس على النسخة اللايف ورّى ٣ نداءات `report_low_stock` عند فتح
+    // التطبيق. بنفضل في حالة تحميل (مش قايمة فاضية) لحد ما الفروع تحسم؛
+    // كل مسارات `_loadBranchesFor` بتصفّر `isLoadingBranches` حتى عند الفشل،
+    // فمفيش احتمال إن الشاشة تفضل معلّقة.
+    if (branchesLoading && !hasBranches) {
+      return Completer<List<LowStockItem>>().future;
+    }
     final List<LowStockItem> rows =
         await ref.read(reportsRepositoryProvider).getLowStockItems(
               companyId: companyId,
