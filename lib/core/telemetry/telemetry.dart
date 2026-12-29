@@ -67,6 +67,7 @@ abstract final class Telemetry {
     _perfSent = 0;
     _sentFingerprints.clear();
     _clientOverride = null;
+    _registerInFlight = null;
   }
 
   /// الشركة الحالية: بتتحدّث من شجرة الواجهات، وبتتبعت مع الحدث لو موجودة.
@@ -219,15 +220,34 @@ abstract final class Telemetry {
 
   // ─── الجهاز ─────────────────────────────────────────────────────────────
 
-  /// يسجّل الجهاز مرة واحدة لكل جهاز (upsert على (user_id, device_key)).
+  /// النداء اللي شغال دلوقتي، لو فيه.
   ///
-  /// المفتاح بيتولّد مرة وبيتحفظ في التخزين المحلي، فمش عشوائي كل تشغيل.
-  ///
+  /// تسجيل الجهاز بيتنادى من تلات أماكن في نفس اللحظة تقريبًا: الإقلاع،
+  /// استرجاع الجلسة، وبوابة حد الأجهزة. القياس على الويب (Performance API)
+  /// ورّى تلات نداءات `rpc/register_device` ورا بعض في أول ثانيتين، وكل
+  /// واحد فيهم رحلة شبكة كاملة على موبايل (~400ms). النداءات المتزامنة
+  /// بقت تشترك في نفس الطلب؛ أي نداء جديد بعد ما يخلص بيروح للسيرفر عادي
+  /// (مفيش كاش للنتيجة، عشان «شيل جهاز» يفتح المكان على طول).
+  static Future<DeviceRegistrationOutcome>? _registerInFlight;
+
   /// بيرجّع نتيجة السيرفر بدل ما يبلعها: `deviceLimitExceeded` بتطلع true لما
   /// القاعدة ترفض الجهاز بحد الباقة (`device_limit_reached`)، والشل بيحجب
   /// الدخول على أساسها. أي فشل تاني (نت مقطوع، تايم أوت، خطأ غير متوقع)
   /// بيسيبها false عشان المستخدم ما يتقفلش بره التطبيق بسبب الشبكة.
-  static Future<DeviceRegistrationOutcome> registerDevice() async {
+  ///
+  /// يسجّل الجهاز مرة واحدة لكل جهاز (upsert على (user_id, device_key))،
+  /// والمفتاح بيتولّد مرة وبيتحفظ في التخزين المحلي فمش عشوائي كل تشغيل.
+  static Future<DeviceRegistrationOutcome> registerDevice() {
+    final Future<DeviceRegistrationOutcome>? pending = _registerInFlight;
+    if (pending != null) return pending;
+    final Future<DeviceRegistrationOutcome> future = _registerDeviceOnce();
+    _registerInFlight = future;
+    return future.whenComplete(() {
+      _registerInFlight = null;
+    });
+  }
+
+  static Future<DeviceRegistrationOutcome> _registerDeviceOnce() async {
     if (!_ready) return const DeviceRegistrationOutcome.unknown();
     try {
       final String key = await _deviceKey();
