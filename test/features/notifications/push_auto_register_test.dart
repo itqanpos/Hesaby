@@ -34,8 +34,11 @@ class _FakePushService extends PushService {
   /// `false` يعني فايربيز ما قامتش على الجهاز (بناء من غير إعداد).
   bool firebaseReady = true;
 
+  /// `false` يعني مفيش جلسة مسجّلة (بداية التطبيق قبل استرجاع الجلسة).
+  bool signedIn = true;
+
   @override
-  bool get hasSignedInUser => true;
+  bool get hasSignedInUser => signedIn;
 
   @override
   PushAvailability get availability => PushAvailability.ready;
@@ -181,11 +184,31 @@ void main() {
     expect(second.saved, isEmpty);
   });
 
-  test('رفض دائم: مفيش توكن ومفيش إرسال للسيرفر', () async {
-    final _FakePushService service =
-        _FakePushService(permission: PushPermission.denied);
+  // أندرويد 13+: النظام بيرجّع denied لأي تطبيق لسه ما طلبش
+  // POST_NOTIFICATIONS، فقراءة الحالة لوحدها مش دليل إن المستخدم رفض. لازم
+  // نسأل مرة واحدة على الأقل، وإلا التوكن ما بيتسجلش أبدًا (بلاغ محمد).
+  test('denied من غير ما نسأل: بنسأل مرة واحدة، والرفض مالوش توكن', () async {
+    final _FakePushService service = _FakePushService(
+      permission: PushPermission.denied,
+      permissionAfterAsking: PushPermission.denied,
+    );
     final ProviderContainer container =
         await _container(service, _MemoryStorage());
+
+    await container.read(pushStatusProvider.notifier).autoRegister();
+
+    expect(service.askCount, 1, reason: 'الحالة denied مش معناها إننا سألنا');
+    expect(service.tokenCount, 0);
+    expect(service.saved, isEmpty);
+    expect(container.read(pushStatusProvider).state, PushState.denied);
+  });
+
+  test('سألنا قبل كده والنظام لسه رافض: مفيش سؤال تاني ولا تسجيل', () async {
+    final _FakePushService service =
+        _FakePushService(permission: PushPermission.denied);
+    final _MemoryStorage storage = _MemoryStorage()
+      ..bools['push.permission_asked'] = true;
+    final ProviderContainer container = await _container(service, storage);
 
     await container.read(pushStatusProvider.notifier).autoRegister();
 
@@ -193,6 +216,20 @@ void main() {
     expect(service.tokenCount, 0);
     expect(service.saved, isEmpty);
     expect(container.read(pushStatusProvider).state, PushState.denied);
+  });
+
+  // الراوتر بينادي autoRegister بعد الدخول. قبل الدخول مفيش صف يتكتب،
+  // والحالة دي مش فشل — وإلا الكارت يقول «التوكن ما اتسجلش» وهو لسه ما حاولش.
+  test('مفيش مستخدم مسجّل: idle مش failed', () async {
+    final _FakePushService service = _FakePushService()..signedIn = false;
+    final ProviderContainer container =
+        await _container(service, _MemoryStorage());
+
+    await container.read(pushStatusProvider.notifier).autoRegister();
+
+    expect(container.read(pushStatusProvider).state, PushState.idle);
+    expect(service.tokenCount, 0);
+    expect(service.saved, isEmpty);
   });
 
   test('فشل حفظ التوكن ما بيخليش الحالة enabled — وبيقول السبب', () async {
