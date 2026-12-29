@@ -11,7 +11,8 @@ import '../models/company_member_model.dart';
 /// `company_members.user_id` and `profiles.user_id` both point at
 /// `auth.users.id` — PostgREST cannot infer a join between them.
 class CompanyMembersRemoteDataSource {
-  const CompanyMembersRemoteDataSource(this._client);
+  // مش `const`: الكاش المحلي للبروفايلات حالة بتتغيّر مع الوقت.
+  CompanyMembersRemoteDataSource(this._client);
 
   final SupabaseClient? _client;
 
@@ -102,6 +103,33 @@ class CompanyMembersRemoteDataSource {
   // Profile attachment
   // ---------------------------------------------------------------------------
 
+  /// أسماء وموبايلات الأعضاء اللي اتقروا في الجلسة، بالـuser_id.
+  ///
+  /// القياس على النسخة اللايف ورّى تلات نداءات `profiles` عند فتح التطبيق:
+  /// واحد للملف الشخصي، وواحد مع كل نداء `company_members` (العضو الحالي +
+  /// قايمة الأعضاء). كل نداء رحلة شبكة كاملة على موبايل. الكاش ده بيخلي
+  /// نفس المستخدم ما يتقريش مرتين، وبيتنضّف عند تعديل العضو.
+  final Map<String, Map<String, dynamic>> _profileCache =
+      <String, Map<String, dynamic>>{};
+
+  /// وقت دخول كل بروفايل الكاش. الصلاحية قصيرة عن قصد: لو حد غيّر اسمه،
+  /// القوايم ما تفضلش بالاسم القديم لآخر الجلسة.
+  final Map<String, DateTime> _profileCachedAt = <String, DateTime>{};
+
+  static const Duration _profileCacheTtl = Duration(minutes: 5);
+
+  bool _isFresh(String userId) {
+    final DateTime? at = _profileCachedAt[userId];
+    return at != null &&
+        DateTime.now().difference(at) < _profileCacheTtl;
+  }
+
+  /// ينضّف كاش البروفايل لعضو واحد (بعد تعديل بياناته).
+  void forgetProfile(String userId) {
+    _profileCache.remove(userId);
+    _profileCachedAt.remove(userId);
+  }
+
   /// Enriches the given `company_members` rows with their `profiles` row.
   ///
   /// Missing profiles are silently ignored: the entity falls back to
@@ -122,22 +150,33 @@ class CompanyMembersRemoteDataSource {
     Map<String, Map<String, dynamic>> profilesByUser =
         <String, Map<String, dynamic>>{};
 
-    if (userIds.isNotEmpty) {
+    final List<String> missing = userIds
+        .where((String id) => !_isFresh(id))
+        .toList(growable: false);
+
+    if (missing.isNotEmpty) {
       try {
         final List<Map<String, dynamic>> profileRows = await client
             .from('profiles')
             .select('user_id, full_name, phone')
-            .inFilter('user_id', userIds);
+            .inFilter('user_id', missing);
 
-        profilesByUser = <String, Map<String, dynamic>>{
-          for (final Map<String, dynamic> r in profileRows)
-            if (r['user_id'] is String) r['user_id'] as String: r,
-        };
+        for (final Map<String, dynamic> r in profileRows) {
+          final Object? id = r['user_id'];
+          if (id is String) {
+            _profileCache[id] = r;
+            _profileCachedAt[id] = DateTime.now();
+          }
+        }
       } on Object {
         // Non-fatal: if the profiles query fails (e.g. older RLS), we
         // still return the member rows with `null` names.
-        profilesByUser = <String, Map<String, dynamic>>{};
       }
+    }
+
+    for (final String id in userIds) {
+      final Map<String, dynamic>? cached = _profileCache[id];
+      if (cached != null && _isFresh(id)) profilesByUser[id] = cached;
     }
 
     return memberRows.map((Map<String, dynamic> r) {
