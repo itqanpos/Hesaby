@@ -1,0 +1,64 @@
+# .github/workflows/windows_update_verify.yml
+#
+# تحقق مسار التحديث الذاتي على ويندوز حقيقي.
+#
+# بيتشغّل يدوي بس (workflow_dispatch): بينزّل الـrelease المنشور فعلاً،
+# وبيجرّب نفس سكربت الاستبدال اللي التطبيق بيكتبه، وبيتأكد إن بيانات
+# المستخدم ما اتغيّرتش. اللي بيفضل يدوي: تثبيت نسخة قديمة وتشغيل
+# hesabi.exe والدوس على «تحديث الآن» — ده محتاج جهاز فيه واجهة.
+
+name: Windows update verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_zip_url:
+        description: 'رابط الـzip المنشور (افتراضي: windows-latest)'
+        required: false
+        default: 'https://github.com/itqanpos/releases/releases/download/windows-latest/hesabi-windows.zip'
+      version_json_url:
+        description: 'رابط version.json المنشور'
+        required: false
+        default: 'https://github.com/itqanpos/releases/releases/download/windows-latest/version.json'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      # 1) منطق التحديث نفسه: قراءة الإصدار، المقارنة، التحقق، نص السكربت.
+      - name: Unit tests (update logic)
+        run: flutter test test/core/update
+
+      # 2) تمرين على المسار الكامل: الـrelease المنشور + سكربت الاستبدال +
+      #    استبدال ملفات فعلية على القرص + سلامة بيانات المستخدم.
+      - name: Rehearse the install path with the published release
+        shell: pwsh
+        run: |
+          pwsh tool/verify_update_install.ps1 `
+            -ReleaseZipUrl "${{ inputs.release_zip_url }}" `
+            -VersionJsonUrl "${{ inputs.version_json_url }}"
+
+      - name: Upload rehearsal log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-verify-log
+          path: ${{ runner.temp }}/hesaby-verify-*
+          retention-days: 7
