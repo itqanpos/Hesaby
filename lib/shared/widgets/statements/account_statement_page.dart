@@ -449,7 +449,7 @@ class _AccountStatementPageState<T>
           Desk.pagePadding,
           Desk.gap,
           Desk.pagePadding,
-          0,
+          Desk.gap,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -630,6 +630,19 @@ class _AccountStatementPageState<T>
                         ],
                       ),
                     ),
+                    // عناوين الأعمدة: صف رؤوس بنفس عروض الخانات تحتيه،
+                    // من غير ما يظهر لو مفيش حركات أصلًا.
+                    if (display.isNotEmpty)
+                      const DesktopTableHeader(
+                        columns: <DesktopColumn>[
+                          DesktopColumn('التاريخ', flex: 10),
+                          DesktopColumn('البيان', flex: 30),
+                          DesktopColumn('المرجع', flex: 14),
+                          DesktopColumn('مدين', flex: 11, align: TextAlign.end),
+                          DesktopColumn('دائن', flex: 11, align: TextAlign.end),
+                          DesktopColumn('الرصيد', flex: 12, align: TextAlign.end),
+                        ],
+                      ),
                     Expanded(
                       child: display.isEmpty
                           ? DeskErrorState(
