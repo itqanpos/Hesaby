@@ -76,6 +76,7 @@ jobs:
         shell: bash
         run: |
           flutter build windows --release \
+            --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
@@ -97,6 +98,29 @@ jobs:
             -DestinationPath build/windows-package/hesabi-windows.zip -Force
           Get-Item build/windows-package/hesabi-windows.zip |
             Select-Object Name, Length
+
+      - name: Write version.json for the in-app updater
+        # التطبيق بيقرا الملف ده عشان يعرف فيه إصدار أحدث: رقم البناء للمقارنة،
+        # والـsha256 للتحقق قبل ما يلمس أي ملف، وملاحظات مختصرة للعرض.
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'build/windows-package/hesabi-windows.zip'
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $versionLine = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value
+          $versionName = $versionLine.Split('+')[0]
+          $build = [int]${{ github.run_number }}
+          $payload = [ordered]@{
+            build   = $build
+            version = "$versionName+$build"
+            sha256  = $hash
+            size    = (Get-Item $zip).Length
+            commit  = "${{ github.sha }}"
+            notes   = "Build #$build"
+          }
+          $payload | ConvertTo-Json | Set-Content -Encoding utf8 build/windows-package/version.json
+          Get-Content build/windows-package/version.json
 
       - name: Clear old assets from "windows-latest"
         # Only main publishes: a build from a branch must never replace the
@@ -133,7 +157,9 @@ jobs:
             - Built from: `${{ github.ref_name }}`
             - Target: Windows x64 desktop, release build
             - فك الـzip وشغّل `hesabi.exe`. ده build مش installer.
-          files: build/windows-package/hesabi-windows.zip
+          files: |
+            build/windows-package/hesabi-windows.zip
+            build/windows-package/version.json
           prerelease: true
           draft: false
 
@@ -151,7 +177,9 @@ jobs:
           REPO="itqanpos/releases"
           TAG="windows-latest"
           ASSET="hesabi-windows.zip"
+          VERSION_ASSET="version.json"
           ZIP="build/windows-package/$ASSET"
+          VJSON="build/windows-package/$VERSION_ASSET"
 
           if [ -z "${GH_TOKEN:-}" ]; then
             echo "::error::RELEASES_REPO_TOKEN is not set, so the public Windows link would keep serving the previous build. Add a token for itqanpos/releases with Contents: read and write as the repository secret RELEASES_REPO_TOKEN."
@@ -170,6 +198,7 @@ jobs:
             while IFS= read -r asset; do
               [ -n "$asset" ] || continue
               [ "$asset" = "$ASSET" ] && continue
+              [ "$asset" = "$VERSION_ASSET" ] && continue
               echo "Removing stale asset: $asset"
               gh release delete-asset "$TAG" "$asset" --repo "$REPO" --yes
             done
@@ -179,5 +208,5 @@ jobs:
               --title "Hesabi for Windows (latest)" --notes "$NOTES" --prerelease
           fi
 
-          gh release upload "$TAG" "$ZIP" --repo "$REPO" --clobber
+          gh release upload "$TAG" "$ZIP" "$VJSON" --repo "$REPO" --clobber
           echo "Published $(wc -c < "$ZIP") bytes to https://github.com/$REPO/releases/download/$TAG/$ASSET"

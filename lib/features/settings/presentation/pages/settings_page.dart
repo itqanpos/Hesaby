@@ -11,6 +11,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../assistant/presentation/widgets/assistant_section.dart';
+import '../widgets/windows_update_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
@@ -582,6 +583,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _SectionCard(section: section, query: _query),
           const SizedBox(height: AppSpacing.s14),
         ],
+        // تحديث نسخة الويندوز من جوه التطبيق (بيدخل نفسه لو المنصة ويندوز).
+        const WindowsUpdateCard(),
+        const SizedBox(height: AppSpacing.s14),
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),
@@ -626,7 +630,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         if (byTitle('الكتالوج') != null) byTitle('الكتالوج')!,
       ],
       <_SettingSection>[
-
         if (byTitle('المظهر واللغة') != null) byTitle('المظهر واللغة')!,
         if (byTitle('الحساب والنظام') != null) byTitle('الحساب والنظام')!,
       ],
@@ -671,6 +674,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ],
           ),
+          const SizedBox(height: Desk.gap),
+          // تحديث نسخة الويندوز — سطر واحد فوق الأعمدة، بيدخل نفسه على ويندوز بس.
+          const WindowsUpdateCard(),
           const SizedBox(height: Desk.gap),
           Expanded(
             child: SingleChildScrollView(
