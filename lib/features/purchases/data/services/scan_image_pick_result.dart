@@ -4,6 +4,18 @@
 
 import 'dart:typed_data';
 
+/// من فين المستخدم بيجيب صورة الفاتورة.
+enum ScanImageSource {
+  /// كاميرا الجهاز.
+  camera,
+
+  /// معرض الصور.
+  gallery,
+
+  /// ملفات الجهاز (أي نوع ملف).
+  files,
+}
+
 class PickedScanImage {
   const PickedScanImage({
     required this.bytes,
