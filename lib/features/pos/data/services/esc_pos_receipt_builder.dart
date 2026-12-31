@@ -317,6 +317,19 @@ class _Painter {
 
     final bool hasPrev = r.hasCustomer && (r.previousBalance ?? 0) != 0;
 
+    // نفس ترتيب الـPDF والشاشة: الخصم ← الضريبة ← الإجمالي ← الرصيد
+    // السابق ← المطلوب ← طريقة الدفع ← المدفوع ← الرصيد الحالي.
+    if (r.hasDiscountToPrint) {
+      rows.add(_TotalsRow.text(
+          L10n.current.discount, '- ${_money(r.discount)}'));
+    }
+    if (r.hasTaxToPrint) {
+      rows.add(_TotalsRow.text(L10n.current.tax, _money(r.taxAmount)));
+    }
+    if (r.hasDiscountToPrint || r.hasTaxToPrint) {
+      rows.add(_TotalsRow.divider());
+    }
+
     rows.add(_TotalsRow.text(
       L10n.current.invoiceTotal,
       _money(r.total),
@@ -608,46 +621,20 @@ class _Painter {
       if (contents != null) _contentsRow(contents);
     }
 
-    _row(
-      cells: <_Cell>[
-        _Cell('', width: colNumW, align: TextAlign.center),
-        _Cell(L10n.current.subtotal,
-            width: colNameW, bold: true, align: TextAlign.right),
-        _Cell(_qty(totalQuantity), width: colQtyW, align: TextAlign.center),
-        _Cell('', width: colPriceW, align: TextAlign.center),
-        _Cell(_money(r.subtotal),
-            width: colTotalW, bold: true, align: TextAlign.center),
-      ],
-      fontSize: _font(15),
-      topPad: 8 * _scale,
-      bottomPad: 8 * _scale,
-    );
-
-    if (r.hasDiscountToPrint) {
+    // سطر قفل الجدول بيظهر بس لما المجموع الفرعي يختلف عن الإجمالي
+    // (خصم/ضريبة) — نفس قاعدة الـPDF والشاشة: فاتورة عادية ما بتطبعش
+    // «المجموع الفرعي» و«إجمالي الفاتورة» بنفس الرقم مرتين.
+    if (r.hasDiscountToPrint ||
+        r.hasTaxToPrint ||
+        (r.subtotal - r.total).abs() > 0.005) {
       _row(
         cells: <_Cell>[
           _Cell('', width: colNumW, align: TextAlign.center),
-          _Cell(L10n.current.discount, width: colNameW, bold: true, align: TextAlign.right),
-          _Cell('', width: colQtyW, align: TextAlign.center),
-          _Cell('', width: colPriceW, align: TextAlign.center),
-          _Cell('- ${_money(r.discount)}',
-              width: colTotalW, bold: true, align: TextAlign.center),
-        ],
-        fontSize: _font(15),
-        topPad: 8 * _scale,
-        bottomPad: 8 * _scale,
-      );
-    }
-
-    if (r.hasTaxToPrint) {
-      _row(
-        cells: <_Cell>[
-          _Cell('', width: colNumW, align: TextAlign.center),
-          _Cell(L10n.current.tax,
+          _Cell(L10n.current.subtotal,
               width: colNameW, bold: true, align: TextAlign.right),
-          _Cell('', width: colQtyW, align: TextAlign.center),
+          _Cell(_qty(totalQuantity), width: colQtyW, align: TextAlign.center),
           _Cell('', width: colPriceW, align: TextAlign.center),
-          _Cell(_money(r.taxAmount),
+          _Cell(_money(r.subtotal),
               width: colTotalW, bold: true, align: TextAlign.center),
         ],
         fontSize: _font(15),
@@ -655,6 +642,7 @@ class _Painter {
         bottomPad: 8 * _scale,
       );
     }
+
   }
 
   /// Printed under the company's own footer line: which program made the

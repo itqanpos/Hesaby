@@ -830,18 +830,26 @@ class InvoiceTotalsCard extends ConsumerWidget {
 
                   if (hasPrevious) ...[
                     const Divider(height: 20),
+                    // نفس اسم الورق بالحرف: موجب = «الرصيد السابق»، سالب =
+                    // «الرصيد السابق (له عندنا)». اللون لوحده مش بيقول الاتجاه
+                    // للي بيقارن الشاشة بالورقة.
                     _row(
                       scheme,
-                      L10n.current.previousBalance,
+                      previous > 0
+                          ? L10n.current.previousBalance
+                          : L10n.current.previousBalanceInHisFavour,
                       AppFormatters.money(previous.abs()),
                       color:
                           previous > 0 ? scheme.error : AppColors.accent,
                     ),
                     const Divider(height: 20),
+                    // «المطلوب» على الورق بيتسقف عند صفر: رصيد دائن أكبر من
+                    // الفاتورة بيظهر في «الرصيد الحالي (له عندنا)» تحته، مش
+                    // كرقم سالب جنب كلمة «المطلوب».
                     _row(
                       scheme,
                       L10n.current.due,
-                      AppFormatters.money(required),
+                      AppFormatters.money(required < 0 ? 0 : required),
                       emphasized: true,
                     ),
                   ],
