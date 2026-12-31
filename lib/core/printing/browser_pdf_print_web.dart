@@ -16,6 +16,7 @@
 
 import 'dart:async';
 import 'dart:html' as html;
+import 'dart:js_util' as js_util;
 import 'dart:typed_data';
 
 /// هل المتصفح ده بيعرض PDF جوه الصفحة ويطبع منه؟
@@ -58,15 +59,15 @@ Future<bool> printPdfInBrowser(Uint8List bytes) async {
   frame.onLoad.first.then((_) {
     if (printed.isCompleted) return;
     try {
-      // `contentWindow` بترجع `WindowBase` اللي مالهاش focus/print؛
-      // الإطار من نفس الأصل فالكاست لـ`Window` آمن.
-      final html.Window? view = frame.contentWindow as html.Window?;
+      final html.WindowBase? view = frame.contentWindow;
       if (view == null) {
         printed.complete(false);
         return;
       }
-      view.focus();
-      view.print();
+      // dart:html مابتعرّفش `focus`/`print` على الـwindow، فبنناديهم على
+      // الكائن نفسه. `print` على إطار فيه PDF بيطبع المستند بمقاس صفحته.
+      js_util.callMethod<Object?>(view, 'focus', <Object?>[]);
+      js_util.callMethod<Object?>(view, 'print', <Object?>[]);
       printed.complete(true);
     } on Object {
       printed.complete(false);
