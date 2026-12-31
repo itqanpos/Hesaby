@@ -40,7 +40,6 @@ class UpdateDownloadService {
     _client = client;
     _cancelled = false;
     File? file;
-    IOSink? sink;
     try {
       final http.StreamedResponse response =
           await client.send(http.Request('GET', Uri.parse(url)));
@@ -51,45 +50,51 @@ class UpdateDownloadService {
       }
 
       final Directory dir = await getTemporaryDirectory();
-      file = File('${dir.path}/$fileName');
-      if (await file.exists()) await file.delete();
+      final File target = File('${dir.path}/$fileName');
+      file = target;
+      if (await target.exists()) await target.delete();
 
       final int? total = response.contentLength ?? expectedBytes;
-      sink = file.openWrite();
+      final IOSink sink = target.openWrite();
       int received = 0;
 
-      await for (final List<int> chunk in response.stream) {
-        if (_cancelled) {
-          await sink.close();
-          sink = null;
-          if (await file.exists()) await file.delete();
-          return const UpdateDownloadResult(cancelled: true);
+      try {
+        await for (final List<int> chunk in response.stream) {
+          if (_cancelled) {
+            await sink.flush();
+            await sink.close();
+            if (await target.exists()) await target.delete();
+            return const UpdateDownloadResult(cancelled: true);
+          }
+          sink.add(chunk);
+          received += chunk.length;
+          onProgress?.call(received, total);
         }
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress?.call(received, total);
+      } finally {
+        // الإغلاق مرة واحدة: مرات كتير ورا بعض بيرمي «already closed».
+        await sink.flush();
+        await sink.close();
       }
-      await sink.close();
-      sink = null;
+
+      if (_cancelled) {
+        if (await target.exists()) await target.delete();
+        return const UpdateDownloadResult(cancelled: true);
+      }
 
       if (expectedBytes != null && expectedBytes > 0 && received != expectedBytes) {
-        if (await file.exists()) await file.delete();
+        if (await target.exists()) await target.delete();
         return UpdateDownloadResult(
           failed: 'الملف ناقص ($received من $expectedBytes بايت). جرّب التنزيل تاني.',
         );
       }
 
-      return UpdateDownloadResult(filePath: file.path);
+      return UpdateDownloadResult(filePath: target.path);
     } on Object catch (error, stackTrace) {
       AppLogger.error('فشل تنزيل التحديث', error, stackTrace);
-      try {
-        await sink?.close();
-      } on Object {
-        // تجاهل: الملف نفسه هيتشال تحت.
-      }
-      if (file != null && await file.exists()) {
+      final File? partial = file;
+      if (partial != null && await partial.exists()) {
         try {
-          await file.delete();
+          await partial.delete();
         } on Object {
           // تجاهل: ملف مؤقت مش هيوقف الرسالة للمستخدم.
         }
