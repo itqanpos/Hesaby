@@ -92,6 +92,17 @@ class MembersNotifier extends AsyncNotifier<List<CompanyMember>> {
     return updated;
   }
 
+  /// يعيّن كلمة مرور جديدة لعضو (مالك/أدمن بس — الشرط على السيرفر).
+  Future<void> setMemberPassword({
+    required String memberId,
+    required String password,
+  }) async {
+    await ref.read(membersRepositoryProvider).setMemberPassword(
+          memberId: memberId,
+          password: password,
+        );
+  }
+
   Future<void> refresh() async {
     ref.invalidateSelf();
     await future;
