@@ -32,6 +32,14 @@ final NotifierProvider<PosSearchNotifier, PosSearchState> posSearchProvider =
   PosSearchNotifier.new,
 );
 
+/// الكاميرا مفتوحة كبانر أعلى شاشة البيع (الموبايل).
+///
+/// الافتراضي مقفولة: الشاشة بتفتح زي ما هي، والكاشير هو اللي يفتح الكاميرا
+/// من زرار المسح أو من X يقفلها. الحالة في provider عشان زرار خانة البحث
+/// والبانر يتكلموا مع بعض.
+final StateProvider<bool> posInlineScannerOpenProvider =
+    StateProvider<bool>((ref) => false);
+
 /// ⬇️ جديد: يتتبع المنتج الذي تمت إضافته للتو لتوجيه التركيز إلى حقل الكمية.
 /// القيمة هي `key` الخاص بالسطر (productId::unitId).
 final StateProvider<String?> focusedCartLineProvider =
@@ -67,7 +75,8 @@ class PosDiscountInputNotifier extends Notifier<PosDiscountInput> {
   PosDiscountInput build() {
     // النسبة تفضل نسبة: لو السلة اتغيّرت (صنف اتزاد/اتشال) الخصم بيتحسب
     // من جديد على الإجمالي الجديد.
-    ref.listen<PosTotals>(posTotalsProvider, (PosTotals? previous, PosTotals next) {
+    ref.listen<PosTotals>(posTotalsProvider,
+        (PosTotals? previous, PosTotals next) {
       if (state.mode != PosDiscountMode.percent) return;
       if (previous != null && previous.subtotal == next.subtotal) return;
       _applyPercent(next.subtotal);

@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../../products/domain/entities/product.dart';
+import '../services/pos_barcode_scan_flow.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_bottom_panel.dart';
+import '../widgets/pos_inline_barcode_scanner.dart';
 import '../widgets/pos_cart_list.dart';
 import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_results_list.dart';
@@ -25,6 +27,10 @@ import '../../../../app/theme/app_colors.dart';
 ///     - **Searching**:     a floating results dropdown hangs under the
 ///                          search field, over the cart; picking a product
 ///                          closes it and the cart keeps its place.
+/// * [PosInlineBarcodeScanner] — بانر الكاميرا أعلى الشاشة لما الكاشير
+///                          يفتح المسح (قرار محمد ٣١/١٢): الكاميرا بتاخد
+///                          ~٣٣٪ من فوق، والسلة والبنود والإجماليات
+///                          تحتها ظاهرة ومتفاعلة.
 /// * [PosBottomPanel]     — compact totals + pay button. **Keyboard closed
 ///                          only** (see below).
 ///
@@ -76,10 +82,21 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
     }
   }
 
+  /// باركود اتقرأ من بانر الكاميرا: يتضاف للسلة على طول، والكاميرا تفضل
+  /// مفتوحة للصنف اللي بعده (مفيش شاشة بتفتح ومفيش إغلاق).
+  Future<void> _handleScannedBarcode(String value) async {
+    await posScanBarcodeToCart(context, ref, value);
+  }
+
+  void _closeInlineScanner() {
+    ref.read(posInlineScannerOpenProvider.notifier).state = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final PosSearchState search = ref.watch(posSearchProvider);
     final bool isSearching = search.isNotEmpty;
+    final bool scannerOpen = ref.watch(posInlineScannerOpenProvider);
 
     // الشاشة (`resizeToAvoidBottomInset: false`) مش بتتصغّر مع الكيبور.
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -96,9 +113,16 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
     final Widget content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // بانر الكاميرا: أول حاجة في الشاشة، والسلة تحته زي ما هي.
+        if (scannerOpen)
+          PosInlineBarcodeScanner(
+            onDetected: _handleScannedBarcode,
+            onClose: _closeInlineScanner,
+          ),
         // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
         const Padding(
-          padding: EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s0),
+          padding: EdgeInsets.fromLTRB(
+              AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s0),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: ShiftPreviousDayChip(),
@@ -122,7 +146,8 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
         final AsyncValue<List<Product>> results =
             ref.watch(posSearchResultsProvider);
         final int rows = results.valueOrNull?.length ?? 0;
-        final bool wantsResults = isSearching && (rows > 0 || results.isLoading);
+        final bool wantsResults =
+            isSearching && (rows > 0 || results.isLoading);
 
         // الطبقة العائمة: تحت خانة البحث، وفوق السلة، ومسقوفة عشان متغطيش
         // بلوك الإجماليات المثبّت في الآخر.
@@ -131,7 +156,8 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
         final double layerTop = _searchBottom + AppSpacing.s4;
         final double roomForLayer = areaBottom - layerTop - AppSpacing.s8;
         final double screenCap = MediaQuery.sizeOf(context).height * 0.4;
-        final double layerCap = roomForLayer < screenCap ? roomForLayer : screenCap;
+        final double layerCap =
+            roomForLayer < screenCap ? roomForLayer : screenCap;
 
         final Widget? resultsLayer =
             wantsResults && _searchBottom > 0 && layerCap > _kResultRowHeight
@@ -156,7 +182,8 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: KeyedSubtree(key: _panelKey, child: const PosBottomPanel()),
+              child:
+                  KeyedSubtree(key: _panelKey, child: const PosBottomPanel()),
             ),
             // ⬇️ آخر عنصر في الـStack: إضافته أو شيله مش بتحرّك عناصر قبله،
             // فخانة البحث مش بتتعمل من جديد.
@@ -181,8 +208,8 @@ class _CartSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final bool tight = constraints.maxHeight <
-            _kLabelsHeight + _cartRowFloor(context);
+        final bool tight =
+            constraints.maxHeight < _kLabelsHeight + _cartRowFloor(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -228,9 +255,8 @@ class _ResultsDropdown extends StatelessWidget {
     // عنوان الطبقة + حشوها الرأسي.
     const double chrome = _kLabelsHeight / 2 + AppSpacing.s8;
     final int fitRows = ((maxHeight - chrome) / _kResultRowHeight).floor();
-    final int shownRows = rows > 0
-        ? (rows < fitRows ? rows : (fitRows < 1 ? 1 : fitRows))
-        : 1;
+    final int shownRows =
+        rows > 0 ? (rows < fitRows ? rows : (fitRows < 1 ? 1 : fitRows)) : 1;
     final double listHeight = shownRows * _kResultRowHeight + AppSpacing.s8;
 
     return Positioned(
@@ -300,15 +326,16 @@ class _CartArea extends StatelessWidget {
 
 /// ارتفاع صف نتيجة بحث واحدة (الصف ≈ ٥٦ + فاصل).
 const double _kResultRowHeight = 58;
+
 /// عنوانا «نتائج البحث» و«السلة».
 const double _kLabelsHeight = 48;
+
 /// ارتفاع صف صنف واحد في السلة (بدون حجم الخط).
 const double _kCartRowHeight = 56;
 
 /// حد صف السلة بحجم خط المستخدم نفسه.
 double _cartRowFloor(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(_kCartRowHeight);
-
 
 // ============================================================================
 // Small helpers
@@ -331,12 +358,12 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final Color color = tone == _LabelTone.accent
-        ? scheme.primary
-        : scheme.onSurfaceVariant;
+    final Color color =
+        tone == _LabelTone.accent ? scheme.primary : scheme.onSurfaceVariant;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s2),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s2),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 14, color: color),
@@ -363,4 +390,3 @@ class _SectionLabel extends StatelessWidget {
     );
   }
 }
-
