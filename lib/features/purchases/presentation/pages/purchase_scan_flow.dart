@@ -32,11 +32,19 @@ const String scanFailureMessage = 'مقدرتش أقرا الفاتورة — ك
 
 /// بينفّذ خطوة «صوّر فاتورة» كاملة من شاشة المشتريات.
 Future<void> startPurchaseScanFlow(BuildContext context, WidgetRef ref) async {
+  // الأول نسأل: كاميرا ولا صورة محفوظة ولا ملف؟
+  final ScanImageSource? source = await showModalBottomSheet<ScanImageSource>(
+    context: context,
+    showDragHandle: true,
+    builder: (BuildContext _) => const _ScanSourceSheet(),
+  );
+  if (source == null || !context.mounted) return;
+
   // الاختيار نفسه في خدمة منفصلة: على الويب بتعمل input جديد كل مرة عشان
-  // المنتقي يفتح مع كل ضغطة، وعلى الموبايل بتفتح الكاميرا.
+  // المنتقي يفتح مع كل ضغطة، وعلى الموبايل بتفتح الكاميرا أو المعرض.
   final PickedScanImage? picked;
   try {
-    picked = await pickScanImage();
+    picked = await pickScanImage(source);
   } on Object catch (error, stackTrace) {
     AppLogger.error('invoice scan pick failed', error, stackTrace);
     return;
@@ -140,6 +148,67 @@ Future<void> startPurchaseScanFlow(BuildContext context, WidgetRef ref) async {
   }
 }
 
+
+/// شيت صغير لاختيار مصدر صورة الفاتورة: كاميرا / صور / ملفات.
+class _ScanSourceSheet extends StatelessWidget {
+  const _ScanSourceSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: const <Widget>[
+          _ScanSourceTile(
+            icon: Icons.photo_camera_outlined,
+            label: 'الكاميرا',
+            source: ScanImageSource.camera,
+          ),
+          _ScanSourceTile(
+            icon: Icons.photo_library_outlined,
+            label: 'من الصور',
+            source: ScanImageSource.gallery,
+          ),
+          _ScanSourceTile(
+            icon: Icons.folder_open_outlined,
+            label: 'من الملفات',
+            source: ScanImageSource.files,
+          ),
+          SizedBox(height: AppSpacing.s8),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScanSourceTile extends StatelessWidget {
+  const _ScanSourceTile({
+    required this.icon,
+    required this.label,
+    required this.source,
+  });
+
+  final IconData icon;
+  final String label;
+  final ScanImageSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Icon(icon, color: scheme.primary),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppFontSize.f14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      trailing: Icon(Icons.chevron_left, color: scheme.onSurfaceVariant),
+      onTap: () => Navigator.of(context).pop(source),
+    );
+  }
+}
 
 class _ScanProgressDialog extends StatefulWidget {
   const _ScanProgressDialog({required this.onCancel});
