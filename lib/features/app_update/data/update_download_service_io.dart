@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/utils/logger.dart';
+import 'update_size_check.dart';
 
 class UpdateDownloadResult {
   const UpdateDownloadResult({this.filePath, this.failed, this.cancelled = false});
@@ -54,7 +55,9 @@ class UpdateDownloadService {
       file = target;
       if (await target.exists()) await target.delete();
 
-      final int? total = response.contentLength ?? expectedBytes;
+      // طول الخادم هو المرجع؛ الحجم المسجّل في app_releases مجرد تقدير.
+      final int? serverTotal = response.contentLength;
+      final int? total = serverTotal ?? expectedBytes;
       final IOSink sink = target.openWrite();
       int received = 0;
 
@@ -81,11 +84,14 @@ class UpdateDownloadService {
         return const UpdateDownloadResult(cancelled: true);
       }
 
-      if (expectedBytes != null && expectedBytes > 0 && received != expectedBytes) {
+      final String? sizeError = downloadSizeError(
+        received: received,
+        serverTotal: serverTotal,
+        expectedBytes: expectedBytes,
+      );
+      if (sizeError != null) {
         if (await target.exists()) await target.delete();
-        return UpdateDownloadResult(
-          failed: 'الملف ناقص ($received من $expectedBytes بايت). جرّب التنزيل تاني.',
-        );
+        return UpdateDownloadResult(failed: sizeError);
       }
 
       return UpdateDownloadResult(filePath: target.path);
