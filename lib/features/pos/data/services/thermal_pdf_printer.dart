@@ -84,7 +84,7 @@ class ThermalPdfPrinter {
     try {
       // ويندوز: الطابعة متسطبة، والدرايفر هو اللي بيفهم الورق.
       if (defaultTargetPlatform == TargetPlatform.windows) {
-        return _printWithDriver(pdfBytes);
+        return await _printWithDriver(pdfBytes);
       }
 
       final SavedPrinter? saved = await savedPrinter();
