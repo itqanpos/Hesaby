@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
-import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -22,6 +21,8 @@ import '../../../../core/utils/logger.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../data/services/invoice_scan_service.dart';
+import '../../data/services/scan_image_pick.dart';
+import '../../data/services/scan_image_pick_result.dart';
 import '../../domain/entities/invoice_scan.dart';
 import '../providers/purchase_scan_draft_provider.dart';
 import 'purchase_scan_draft_page.dart';
@@ -31,31 +32,19 @@ const String scanFailureMessage = 'مقدرتش أقرا الفاتورة — ك
 
 /// بينفّذ خطوة «صوّر فاتورة» كاملة من شاشة المشتريات.
 Future<void> startPurchaseScanFlow(BuildContext context, WidgetRef ref) async {
-  final ImagePicker picker = ImagePicker();
-  final bool useCamera = !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
-
-  XFile? file;
+  // الاختيار نفسه في خدمة منفصلة: على الويب بتعمل input جديد كل مرة عشان
+  // المنتقي يفتح مع كل ضغطة، وعلى الموبايل بتفتح الكاميرا.
+  final PickedScanImage? picked;
   try {
-    file = await picker.pickImage(
-      source: useCamera ? ImageSource.camera : ImageSource.gallery,
-      imageQuality: 88,
-      maxWidth: 2000,
-    );
+    picked = await pickScanImage();
   } on Object catch (error, stackTrace) {
     AppLogger.error('invoice scan pick failed', error, stackTrace);
     return;
   }
-  if (file == null) return;
+  if (picked == null) return;
+  final PickedScanImage image = picked;
 
-  Uint8List bytes;
-  try {
-    bytes = await file.readAsBytes();
-  } on Object catch (error, stackTrace) {
-    AppLogger.error('invoice scan read failed', error, stackTrace);
-    return;
-  }
+  final Uint8List bytes = image.bytes;
   if (bytes.isEmpty) return;
 
   final List<Product> catalog;
@@ -69,7 +58,7 @@ Future<void> startPurchaseScanFlow(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   final NavigatorState navigator = Navigator.of(context);
 
-  final String mimeType = _mimeTypeOf(file.path, file.mimeType);
+  final String mimeType = image.mimeType;
 
   // الصورة بتتصغّر قبل الرفع: النداء بيبقى أسرع، والاستهلاك أقل، و٨٠ مم
   // بتتقرا كويس على عرض ١١٠٠ بكسل. لو التصغير فشل بنبعت الأصل.
@@ -151,15 +140,6 @@ Future<void> startPurchaseScanFlow(BuildContext context, WidgetRef ref) async {
   }
 }
 
-String _mimeTypeOf(String path, String? reported) {
-  final String lower = path.toLowerCase();
-  if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.heic')) return 'image/heic';
-  final String? value = reported?.trim();
-  if (value != null && value.startsWith('image/')) return value;
-  return 'image/jpeg';
-}
 
 class _ScanProgressDialog extends StatefulWidget {
   const _ScanProgressDialog({required this.onCancel});
