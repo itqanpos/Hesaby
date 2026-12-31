@@ -4,7 +4,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../core/navigation/app_route_observer.dart';
-import '../core/push/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -1240,15 +1239,6 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
 
   // الربط بعد الإنشاء: المراقب بيقرا المسار الحالي من الراوتر وقت التنقّل.
   telemetryObserver.attachRouter(router);
-
-  // دوسة الإشعار (من البلجن المحلي أو من إشعار فايربيز) بتفتح صفحة الإشعارات.
-  PushService.onNotificationTap = (String? payload) {
-    if (!router.canPop()) {
-      router.goNamed(AppRouter.notificationsName);
-      return;
-    }
-    router.pushNamed(AppRouter.notificationsName);
-  };
 
   ref.listen<AuthState>(authProvider, (AuthState? previous, AuthState next) {
     if (previous?.status != next.status) {

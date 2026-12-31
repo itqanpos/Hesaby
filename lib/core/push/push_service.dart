@@ -1,7 +1,5 @@
 // lib/core/push/push_service.dart
 
-import 'dart:async';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -63,13 +61,6 @@ class PushService {
   bool _initialised = false;
   bool _initialising = false;
 
-  /// بيتنادى لما المستخدم يدوس على إشعار (من البلجن المحلي). التطبيق بيوصّله
-  /// بفتح صفحة الإشعارات.
-  static void Function(String? payload)? onNotificationTap;
-
-  /// مستمع `onMessage` بيتسجل مرة واحدة.
-  bool _foregroundListening = false;
-
   /// مستمع `onTokenRefresh` بيتسجل مرة واحدة لكل عمر التطبيق.
   bool _tokenRefreshListening = false;
 
@@ -128,10 +119,6 @@ class PushService {
       // Android drops a push that names a channel the app never created,
       // so the channel exists before the first token is even registered.
       await ensureNotificationChannel();
-      // الإشعارات المحلية قبل أي مستمع: من غيرها الإشعار اللي بيوصل
-      // والتطبيق مفتوح بيتسلم ومحدش بيرسمه.
-      await initLocalNotifications(onNotificationTap);
-      _listenForegroundMessages();
       _listenForTokenRefresh();
       _initialised = true;
       AppLogger.info('Firebase initialised for push notifications.');
@@ -141,42 +128,6 @@ class PushService {
       return false;
     } finally {
       _initialising = false;
-    }
-  }
-
-  /// الإشعارات اللي بتوصل والتطبيق في المقدمة.
-  ///
-  /// فايربيز على أندرويد/iOS مابيعرضش إشعار من نفسه في الحالة دي — بيبعت
-  /// الرسالة للتطبيق بس. فبنعرضها إحنا كإشعار محلي على نفس القناة، وضغطتها
-  /// بتفتح صفحة الإشعارات.
-  void _listenForegroundMessages() {
-    if (_foregroundListening || kIsWeb) return;
-    _foregroundListening = true;
-    try {
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-        final ({String title, String body}) text = notificationText(message);
-        await showLocalNotification(
-          title: text.title,
-          body: text.body,
-          payload: message.data['route']?.toString(),
-        );
-      });
-      // دوسة على إشعار والتطبيق في الخلفية.
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        onNotificationTap?.call(message.data['route']?.toString());
-      });
-      // التطبيق اتفتح من إشعار وهو مقفول تمامًا.
-      unawaited(FirebaseMessaging.instance.getInitialMessage().then(
-        (RemoteMessage? message) {
-          if (message == null) return;
-          onNotificationTap?.call(message.data['route']?.toString());
-        },
-        onError: (Object error) {
-          AppLogger.warning('Initial push message could not be read: $error');
-        },
-      ));
-    } on Object catch (error) {
-      AppLogger.warning('Foreground push listener failed: $error');
     }
   }
 
@@ -444,23 +395,4 @@ class PushService {
       AppLogger.warning('Push token could not be deleted: $error');
     }
   }
-}
-
-/// عنوان ونص الإشعار: من حمولة الإشعار الرسمية، وإلا من `data`.
-///
-/// دالة عادية (مش في الكلاس) عشان تتستخدم في هاندلر الخلفية كمان، وتتختبر
-/// من غير فايربيز.
-({String title, String body}) notificationText(RemoteMessage message) {
-  final String title = (message.notification?.title ??
-          message.data['title']?.toString() ??
-          '')
-      .trim();
-  final String body = (message.notification?.body ??
-          message.data['body']?.toString() ??
-          '')
-      .trim();
-  return (
-    title: title.isEmpty ? 'حسابي' : title,
-    body: body,
-  );
 }
