@@ -160,12 +160,12 @@ class _ScanSourceSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: const <Widget>[
           _ScanSourceTile(
-            icon: Icons.photo_camera_outlined,
+            icon: Icons.camera_alt_outlined,
             label: 'الكاميرا',
             source: ScanImageSource.camera,
           ),
           _ScanSourceTile(
-            icon: Icons.photo_library_outlined,
+            icon: Icons.image_outlined,
             label: 'من الصور',
             source: ScanImageSource.gallery,
           ),
