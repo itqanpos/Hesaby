@@ -61,9 +61,8 @@ Future<void> handOffPdf({
   final bool canPrint = receiptPaper && browser_print.canPrintPdfInBrowser();
 
   if (context == null || !context.mounted) {
-    // No context to show the window with: a download still works and never
-    // opens a blank tab.
-    if (canPrint && await browser_print.printPdfInBrowser(bytes)) return;
+    // مفيش شاشة نعرض عليها الديالوج: التنزيل بيشتغل ومابيفتحش تاب فاضي.
+    // مش بنطبع لوحدنا هنا — حوار طباعة بيطلع من غير ما حد يطلبه بيلخبط.
     if (downloader.downloadPdfBytes(bytes, filename)) return;
     await Printing.sharePdf(bytes: bytes, filename: filename);
     return;
