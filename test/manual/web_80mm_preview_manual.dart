@@ -72,7 +72,7 @@ Customer _customer() => Customer(
       companyId: 'c1e86976-6aa6-4878-bc82-5dbae0633848',
       name: 'أحمد علي حسن',
       code: 'C-0001',
-      phone: '01001234567',
+      phone: '0100 123 4567',
       balance: 30,
       isActive: true,
       createdAt: DateTime(2026, 12, 1),
