@@ -227,9 +227,7 @@ class AppShell extends ConsumerWidget {
 /// وبيسكت عن الأشرطة العامة، فأي شاشة بتتضمّن جوّه صفحة تانية (تابات
 /// «الفريق» مثلًا) مابتحتاجش أي فلاج خاص بيها.
 class AppShellScope extends InheritedWidget {
-  const AppShellScope({super.key, required this.child});
-
-  final Widget child;
+  const AppShellScope({super.key, required super.child});
 
   static bool of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppShellScope>() != null;
