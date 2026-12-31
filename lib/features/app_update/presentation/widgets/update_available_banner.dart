@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../app/theme/app_colors.dart';
+
 import '../../data/install_apk.dart';
 import '../../data/update_download_service.dart';
 import '../../domain/app_release.dart';
@@ -145,11 +147,12 @@ class _AppUpdateBannerState extends ConsumerState<AppUpdateBanner> {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.fromLTRB(
+          AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s0),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.r12),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -158,7 +161,7 @@ class _AppUpdateBannerState extends ConsumerState<AppUpdateBanner> {
           Row(
             children: <Widget>[
               Icon(Icons.system_update, color: accent, size: 20),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   _downloading
@@ -169,31 +172,32 @@ class _AppUpdateBannerState extends ConsumerState<AppUpdateBanner> {
                 ),
               ),
               if (release.isMandatory)
-                const Padding(
-                  padding: EdgeInsetsDirectional.only(start: 8),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: AppSpacing.s8),
                   child: Text('إجباري',
-                      style: TextStyle(fontSize: 11, color: Colors.red)),
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: theme.colorScheme.error)),
                 ),
             ],
           ),
           if (_downloading) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               totalText.isEmpty
                   ? downloadedText
                   : '$downloadedText / $totalText',
               style: theme.textTheme.bodySmall,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.r8),
               child: LinearProgressIndicator(
                 value: progress,
-                minHeight: 8,
+                minHeight: AppSpacing.s8,
                 backgroundColor: accent.withValues(alpha: 0.15),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
@@ -204,27 +208,27 @@ class _AppUpdateBannerState extends ConsumerState<AppUpdateBanner> {
             ),
           ] else ...<Widget>[
             if ((release.notes ?? '').trim().isNotEmpty) ...<Widget>[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text(release.notes!.trim(), style: theme.textTheme.bodySmall),
             ],
             if (release.sizeText.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text('حجم التحديث ${release.sizeText}',
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.hintColor)),
             ],
             if (_error != null) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
             ],
             if (_installRequested) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 'فتحنا مثبّت التطبيقات. لو التسطيب مرفوض، اضغط «تحديث» تاني.',
                 style: theme.textTheme.bodySmall,
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Row(
               children: <Widget>[
                 FilledButton.icon(
@@ -233,7 +237,7 @@ class _AppUpdateBannerState extends ConsumerState<AppUpdateBanner> {
                   label: const Text('تحديث الآن'),
                 ),
                 if (!release.isMandatory) ...<Widget>[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   TextButton(
                     onPressed: () => _dismiss(release),
                     child: const Text('لاحقًا'),
