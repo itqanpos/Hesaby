@@ -403,6 +403,16 @@ jobs:
             echo "::error::POST_NOTIFICATIONS is missing from AndroidManifest.xml"
             exit 1
           fi
+          # التحديث الداخلي: التطبيق بينزّل الـAPK بنفسه ويفتح مثبّت النظام،
+          # وده محتاج الإذن ده في المانيفست (بلجن open_filex بيشيله من مانيفستاته
+          # عن قصد، فبنكتبه هنا).
+          if ! grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' "$MANIFEST"; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' "$MANIFEST"
+          fi
+          if ! grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' "$MANIFEST"; then
+            echo "::error::REQUEST_INSTALL_PACKAGES is missing from AndroidManifest.xml"
+            exit 1
+          fi
           if ! grep -q 'android.permission.WRITE_EXTERNAL_STORAGE' "$MANIFEST"; then
             sed -i '/<application/i\    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />' "$MANIFEST"
           fi
