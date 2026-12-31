@@ -255,7 +255,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     if (selling < 0 || cost < 0) return null;
 
     final double profit = selling - cost;
-    final double? percent = cost > 0 ? (profit / cost) * 100 : null;
+    final double? percent = selling > 0 ? (profit / selling) * 100 : null;
     return (profit: profit, marginPercent: percent);
   }
 
