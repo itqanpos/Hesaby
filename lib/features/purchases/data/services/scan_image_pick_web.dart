@@ -53,10 +53,10 @@ Future<PickedScanImage?> pickScanImage() async {
   // النافذة ترجع التركيز.
   final StreamSubscription<html.Event> focusSub =
       html.window.onFocus.listen((html.Event _) {
-    Future<void>.delayed(
+    unawaited(Future<void>.delayed(
       const Duration(milliseconds: 700),
       () => finish(null),
-    );
+    ));
   });
 
   input.click();
