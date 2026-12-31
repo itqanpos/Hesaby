@@ -1,0 +1,44 @@
+name: PDF preview (manual)
+
+# بيولّد إيصال البيع وكشف الحساب بمقاس ٨٠ مم كملفات PDF عشان تتراجع بالعين:
+# المقاس (MediaBox) والعربي والترتيب. مش جزء من الـCI العادي — بيتشغّل
+# بالإيد من تبويب Actions أو من الـAPI.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render 80 mm PDFs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Render the 80 mm documents
+        run: |
+          mkdir -p "$RUNNER_TEMP/pdf-preview"
+          PDF_OUT="$RUNNER_TEMP/pdf-preview" \
+            flutter test test/manual/web_80mm_preview_manual.dart
+
+      - name: Upload the PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-80mm
+          path: ${{ runner.temp }}/pdf-preview/*.pdf
+          if-no-files-found: error
