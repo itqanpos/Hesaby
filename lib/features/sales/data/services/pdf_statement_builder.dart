@@ -542,15 +542,10 @@ abstract final class PdfStatementBuilder {
                   fontWeight: pw.FontWeight.bold,
                 ),
               ),
-            pw.Text(
-              PdfSharedFormat.norm(<String>[
-                if (branchName != null && branchName.trim().isNotEmpty)
-                  branchName.trim(),
-                if (companyPhone != null && companyPhone.trim().isNotEmpty)
-                  companyPhone.trim(),
-              ].join(' · ')),
-              textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(fontSize: base - 0.5, color: _muted),
+            ..._companySubtitleRow(
+              branchName: branchName,
+              companyPhone: companyPhone,
+              base: base,
             ),
             pw.SizedBox(height: AppSpacing.s4),
             pw.Text(
@@ -566,7 +561,7 @@ abstract final class PdfStatementBuilder {
       _dashedRule(),
       _thermRow('العميل', statement.customer.name, base),
       if (statement.customer.hasPhone)
-        _thermRow('الهاتف', statement.customer.phone!, base),
+        _thermRow('الهاتف', statement.customer.phone!, base, ltrValue: true),
       _thermRow('الفترة', _period(statement), base),
       _dashedRule(),
       _thermalTable(statement, base, multiDay),
@@ -753,7 +748,64 @@ abstract final class PdfStatementBuilder {
     );
   }
 
-  static pw.Widget _thermRow(String label, String value, double base) {
+  /// سطر «الفرع · الهاتف» تحت اسم الشركة على ورق ٨٠ مم.
+  ///
+  /// الرقم بيدخل `pw.Text` لوحده وباتجاه LTR: جوه سطر عربي محرك الـbidi
+  /// بيفصل «0100 000 0000» عند المسافات ويعيد ترتيب الأجزاء، فالرقم بيطلع
+  /// معكوس («0000 000 0100») والتاجر بياخده غلط. علامات العزل (U+2066)
+  /// مش حل هنا — خط الـPDF مالوش glyph ليهم فبيطلعوا مربعات.
+  static List<pw.Widget> _companySubtitleRow({
+    required double base,
+    String? branchName,
+    String? companyPhone,
+  }) {
+    final List<pw.Widget> parts = _companySubtitle(
+      branchName: branchName,
+      companyPhone: companyPhone,
+      base: base,
+    );
+    if (parts.isEmpty) return const <pw.Widget>[];
+    return <pw.Widget>[
+      pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        mainAxisSize: pw.MainAxisSize.min,
+        children: parts,
+      ),
+    ];
+  }
+
+  static List<pw.Widget> _companySubtitle({
+    required double base,
+    String? branchName,
+    String? companyPhone,
+  }) {
+    final String branch = (branchName ?? '').trim();
+    final String phone = (companyPhone ?? '').trim();
+    if (branch.isEmpty && phone.isEmpty) return const <pw.Widget>[];
+    final pw.TextStyle style =
+        pw.TextStyle(fontSize: base - 0.5, color: _muted);
+    return <pw.Widget>[
+      if (branch.isNotEmpty)
+        pw.Text(PdfSharedFormat.norm(branch), style: style),
+      if (branch.isNotEmpty && phone.isNotEmpty)
+        pw.Text(' · ', style: style),
+      if (phone.isNotEmpty)
+        pw.Text(
+          PdfSharedFormat.norm(phone),
+          textDirection: pw.TextDirection.ltr,
+          style: style,
+        ),
+    ];
+  }
+
+  /// صف «التسمية ← القيمة». [ltrValue] للأرقام اللي بتحتوي مسافات (تليفون):
+  /// من غير LTR الأجزاء بتترتب بالعكس جوه السطر العربي.
+  static pw.Widget _thermRow(
+    String label,
+    String value,
+    double base, {
+    bool ltrValue = false,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
       child: pw.Row(
@@ -769,6 +821,8 @@ abstract final class PdfStatementBuilder {
             child: pw.Text(
               PdfSharedFormat.norm(value),
               textAlign: pw.TextAlign.left,
+              textDirection:
+                  ltrValue ? pw.TextDirection.ltr : null,
               style: pw.TextStyle(
                 fontSize: base - 0.5,
                 fontWeight: pw.FontWeight.bold,
