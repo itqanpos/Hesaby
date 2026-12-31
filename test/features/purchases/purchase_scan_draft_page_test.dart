@@ -32,7 +32,8 @@ final List<Product> _catalog = <Product>[
   _product('p2', 'أقلام جاف أزرق', cost: 4.5),
 ];
 
-ScannedInvoice _scanned({double? printedTotal}) => ScannedInvoice(
+ScannedInvoice _scanned({double? printedTotal, double? printedDiscount}) =>
+    ScannedInvoice(
       supplierName: const ScannedField<String>.empty(),
       invoiceNumber:
           const ScannedField<String>(value: 'INV-2026-0101', confidence: 0.97),
@@ -41,6 +42,9 @@ ScannedInvoice _scanned({double? printedTotal}) => ScannedInvoice(
           ? const ScannedField<double>.empty()
           : ScannedField<double>(value: printedTotal, confidence: 0.9),
       printedTax: const ScannedField<double>.empty(),
+      printedDiscount: printedDiscount == null
+          ? const ScannedField<double>.empty()
+          : ScannedField<double>(value: printedDiscount, confidence: 0.9),
       lines: const <ScannedLine>[
         ScannedLine(name: 'كشكول 40 ورقه', quantity: 10, unitCost: 12, confidence: 0.9),
         ScannedLine(name: 'بنزين ٩٢', quantity: 2, unitCost: 50, confidence: 0.4),
@@ -126,6 +130,20 @@ void main() {
     expect(
       find.text('مجموع السطور مش مطابق للمطبوع — راجعني'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('فاتورة فيها خصم: الصافي بيطابق المطبوع وما بيتعلّمش',
+      (WidgetTester tester) async {
+    // السطور 220، خصم 20، فالصافي 200 = المطبوع. قبل ما الخصم يدخل العقد
+    // كانت بتطلع «مش مطابق» وهي سليمة.
+    await _pump(tester, scanned: _scanned(printedTotal: 200, printedDiscount: 20));
+
+    expect(find.text('الخصم'), findsOneWidget);
+    expect(find.textContaining('20.00'), findsWidgets);
+    expect(
+      find.text('مجموع السطور مش مطابق للمطبوع — راجعني'),
+      findsNothing,
     );
   });
 

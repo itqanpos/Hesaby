@@ -26,6 +26,7 @@ class PurchasesDesktopLayout extends StatefulWidget {
     required this.onConfirm,
     required this.onCancel,
     this.onReturn,
+    this.onScan,
     required this.onNew,
   });
 
@@ -53,6 +54,11 @@ class PurchasesDesktopLayout extends StatefulWidget {
   final ValueChanged<Purchase>? onReturn;
 
   final VoidCallback onNew;
+
+  /// «صوّر فاتورة»: قراءة فاتورة المورد من صورة → مسودة → فورم الشراء.
+  ///
+  /// اختياري زي [onReturn]: الجدول بيفضل يشتغل من غيرها (اختبار، ريندر).
+  final VoidCallback? onScan;
 
   @override
   State<PurchasesDesktopLayout> createState() => _PurchasesDesktopLayoutState();
@@ -283,6 +289,14 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                 ),
               ],
               actions: <Widget>[
+                if (widget.onScan != null) ...<Widget>[
+                  DeskActionButton(
+                    label: 'صوّر فاتورة',
+                    icon: Icons.document_scanner_outlined,
+                    onPressed: widget.onScan,
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                ],
                 DeskPrimaryButton(
                   label: 'فاتورة شراء',
                   icon: Icons.add,

@@ -44,9 +44,12 @@ const INSTRUCTION = `أنت تقرأ فاتورة مورد مطبوعة أو م�
   "date": {"value": "YYYY-MM-DD"|null, "confidence": 0..1},
   "lines": [{"name": string, "quantity": number, "unit_cost": number, "confidence": 0..1}],
   "printed_total": {"value": number|null, "confidence": 0..1},
-  "printed_tax": {"value": number|null, "confidence": 0..1}
+  "printed_tax": {"value": number|null, "confidence": 0..1},
+  "printed_discount": {"value": number|null, "confidence": 0..1}
 }
 قواعد: الأرقام بدون فواصل آلاف وبدون عملة. لا تخترع صنفًا ولا رقمًا غير ظاهر.
+printed_discount هو مبلغ الخصم المطبوع على الفاتورة كرقم موجب، و0 لو مفيش خصم.
+printed_total هو الإجمالي النهائي المطبوع بعد الخصم والضريبة.
 لو الحقل غير واضح حط value = null و confidence منخفضة. confidence تعبّر عن يقينك الحقيقي.`;
 
 interface ScanRequest {
