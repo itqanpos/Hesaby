@@ -11,9 +11,6 @@
       "spacing": 4,
       "size": 7
     },
-    "lib/core/printing/pdf_handoff.dart": {
-      "size": 2
-    },
     "lib/core/printing/pdf_shared_components.dart": {
       "spacing": 2,
       "size": 6
@@ -191,7 +188,7 @@
       "spacing": 6
     },
     "lib/features/custody/presentation/pages/rep_custody_detail_page.dart": {
-      "spacing": 8
+      "spacing": 3
     },
     "lib/features/custody/presentation/pages/rep_custody_detail_route_page.dart": {
       "spacing": 1
@@ -438,8 +435,8 @@
       "size": 6
     },
     "lib/shared/layouts/app_navigation.dart": {
-      "color": 5,
-      "spacing": 14,
+      "color": 4,
+      "spacing": 13,
       "size": 2
     },
     "lib/shared/layouts/app_shell.dart": {
@@ -480,9 +477,6 @@
     },
     "lib/shared/widgets/app_search_field.dart": {
       "spacing": 2
-    },
-    "lib/shared/widgets/company_status_banner.dart": {
-      "spacing": 1
     },
     "lib/shared/widgets/copy_value_button.dart": {
       "spacing": 1
