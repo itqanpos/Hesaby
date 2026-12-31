@@ -15,8 +15,16 @@ import 'dart:typed_data';
 import 'scan_image_pick_result.dart';
 
 Future<PickedScanImage?> pickScanImage() async {
+  // أي عنصر قديم اتساب من محاولة اتلغت بيتشال الأول: من غير كده كل إلغاء
+  // بيسيب عنصر مخفي في الصفحة.
+  for (final html.Element stale
+      in html.document.querySelectorAll('input[data-hesaby-scan-picker]')) {
+    stale.remove();
+  }
+
   final html.FileUploadInputElement input = html.FileUploadInputElement()
-    ..accept = 'image/*';
+    ..accept = 'image/*'
+    ..setAttribute('data-hesaby-scan-picker', '1');
   input.style.display = 'none';
   html.document.body?.children.add(input);
 
