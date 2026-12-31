@@ -295,7 +295,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                     icon: Icons.document_scanner_outlined,
                     onPressed: widget.onScan,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                 ],
                 DeskPrimaryButton(
                   label: 'فاتورة شراء',
