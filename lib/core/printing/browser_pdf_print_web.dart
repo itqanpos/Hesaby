@@ -58,7 +58,9 @@ Future<bool> printPdfInBrowser(Uint8List bytes) async {
   frame.onLoad.first.then((_) {
     if (printed.isCompleted) return;
     try {
-      final html.WindowBase? view = frame.contentWindow;
+      // `contentWindow` بترجع `WindowBase` اللي مالهاش focus/print؛
+      // الإطار من نفس الأصل فالكاست لـ`Window` آمن.
+      final html.Window? view = frame.contentWindow as html.Window?;
       if (view == null) {
         printed.complete(false);
         return;

@@ -43,10 +43,13 @@ void main() {
     ];
     for (final String path in screens) {
       final String source = File(path).readAsStringSync();
+      // `resolvedReceiptSize` هي نفس الـresolver، بس بترجّع ٨٠ مم على الويب
+      // (الورقة اللي المتصفح بيطبعها) — الشاشات بتقرا منها.
       expect(
-        source.contains('resolvedPaperSizeProvider'),
+        source.contains('resolvedPaperSizeProvider') ||
+            source.contains('resolvedReceiptSize('),
         isTrue,
-        reason: '$path لازم تقرا المقاس من resolvedPaperSizeProvider',
+        reason: '$path لازم تقرا المقاس من الـresolver',
       );
       expect(
         source.contains('ReceiptPaperSize _selectedSize = ReceiptPaperSize.mm80') ||

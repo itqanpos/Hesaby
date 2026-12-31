@@ -45,7 +45,8 @@ class AppPrintEngine {
           bytes: pdf,
           filename:
               'receipt-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
-          context: context,
+          // الـbuild فوق بقت async، فبنعيد التأكد إن الشاشة لسه موجودة.
+          context: context != null && context.mounted ? context : null,
           kind: PdfHandoffKind.invoice,
           paperWidthMm: 80,
         );
@@ -128,7 +129,7 @@ class AppPrintEngine {
       await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
-        context: context,
+        context: context != null && context.mounted ? context : null,
         kind: PdfHandoffKind.invoice,
       );
       return true;
@@ -156,7 +157,7 @@ class AppPrintEngine {
       await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
-        context: context,
+        context: context != null && context.mounted ? context : null,
         kind: PdfHandoffKind.invoice,
       );
       return true;
