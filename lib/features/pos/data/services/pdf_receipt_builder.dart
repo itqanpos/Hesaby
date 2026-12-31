@@ -430,7 +430,11 @@ abstract final class PdfReceiptBuilder {
 
     // سطر قفل الجدول: المجموع الفرعي ومجموع الكمية في سطر واحد (طلب
     // محمد)، والخصم والضريبة بقوا في صندوق الإجماليات تحته.
-    rows.add(pw.TableRow(
+    //
+    // السطر بيظهر بس لما المجموع الفرعي يختلف عن الإجمالي (خصم/ضريبة):
+    // فاتورة عادية كان بيطلع فيها «المجموع الفرعي 55» و«إجمالي الفاتورة 55»
+    // سطرين بنفس الرقم، والشاشة بتعرض واحد — فالاتنين بقوا واحد.
+    if (hasArithmeticTotals(receipt)) rows.add(pw.TableRow(
       decoration: PdfSharedTable.totalsDecoration,
       children: <pw.Widget>[
         _cell(_money(receipt.subtotal, receipt),
@@ -518,8 +522,12 @@ abstract final class PdfReceiptBuilder {
         ));
       }
       children.add(_pdfDivider(s));
+      // نفس عنوان سطر الإجمالي في الحالتين: «إجمالي الفاتورة».
+      // كان «الإجمالي» هنا و«إجمالي الفاتورة» في إيصال الطابعة الحرارية
+      // والشاشة، فصفحة الـPDF اللي بتنزل من الويب بتختلف في الاسم عن
+      // المعاينة اللي الكاشير شافها.
       children.add(_pdfRow(
-        L10n.current.total,
+        L10n.current.invoiceTotal,
         _money(receipt.total, receipt),
         s,
         style,
