@@ -67,6 +67,29 @@ class NotificationsNotifier extends AsyncNotifier<List<CompanyNotification>> {
     }
   }
 
+  /// Hides one notification and drops it from the list straight away.
+  Future<void> dismiss(String notificationId) async {
+    await ref.read(notificationsRepositoryProvider).dismiss(notificationId);
+    final List<CompanyNotification> current =
+        state.valueOrNull ?? const <CompanyNotification>[];
+    state = AsyncData<List<CompanyNotification>>(<CompanyNotification>[
+      for (final CompanyNotification notification in current)
+        if (notification.id != notificationId) notification,
+    ]);
+    ref.invalidate(unreadNotificationsCountProvider);
+  }
+
+  /// Hides every notification of the company and empties the list.
+  Future<int> dismissAll() async {
+    final int removed =
+        await ref.read(notificationsRepositoryProvider).dismissAll();
+    state = const AsyncData<List<CompanyNotification>>(
+      <CompanyNotification>[],
+    );
+    ref.invalidate(unreadNotificationsCountProvider);
+    return removed;
+  }
+
   /// Marks every notification read and empties the badge.
   Future<int> markAllRead() async {
     final int marked =

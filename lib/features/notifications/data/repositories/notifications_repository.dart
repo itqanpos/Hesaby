@@ -146,6 +146,43 @@ class NotificationsRepository {
     }
   }
 
+  /// Hides one notification from the signed-in user's inbox.
+  ///
+  /// The row stays in the company's feed for everyone else; only this user
+  /// stops seeing it.
+  Future<void> dismiss(String notificationId) async {
+    try {
+      await _db.rpc(
+        'dismiss_notification',
+        params: <String, dynamic>{'p_notification_id': notificationId},
+      );
+    } on PostgrestException catch (error, stackTrace) {
+      AppLogger.error('تعذّر مسح الإشعار $notificationId', error, stackTrace);
+      throw StorageException(
+        message: 'تعذّر مسح الإشعار.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Hides every notification of the caller's companies. Returns how many rows
+  /// were hidden.
+  Future<int> dismissAll() async {
+    try {
+      final dynamic res = await _db.rpc('dismiss_all_notifications');
+      if (res is num) return res.toInt();
+      return 0;
+    } on PostgrestException catch (error, stackTrace) {
+      AppLogger.error('تعذّر مسح كل الإشعارات', error, stackTrace);
+      throw StorageException(
+        message: 'تعذّر مسح الإشعارات.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   /// Marks every notification of the caller's companies read. Returns how many
   /// rows became read.
   Future<int> markAllRead() async {
