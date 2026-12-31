@@ -37,6 +37,38 @@ alter table public.cash_transactions
   );
 
 -- ---------------------------------------------------------------------------
+-- 0.02) قيد اليومية بيقبل نوع 'shift_variance'
+-- ---------------------------------------------------------------------------
+alter table public.gl_journal_entries
+  drop constraint if exists gl_journal_entries_source_type_check;
+
+alter table public.gl_journal_entries
+  add constraint gl_journal_entries_source_type_check check (
+    source_type = any (array[
+      'sale', 'sale_return', 'purchase', 'purchase_return',
+      'customer_payment', 'supplier_payment', 'expense',
+      'payroll', 'payroll_payment', 'stock_adjustment', 'opening',
+      'manual', 'advance', 'payroll_advance_offset', 'transfer',
+      'custody_transfer', 'cash_manual', 'shift_opening', 'shift_variance'
+    ])
+  );
+
+-- ---------------------------------------------------------------------------
+-- 0.05) ترحيل قيد فرق الوردية
+-- ---------------------------------------------------------------------------
+-- تريجر الترحيل العام بيشتغل على قائمة أنواع ثابتة؛ 'shift_variance' مش فيها،
+-- فالحركة كانت هتتسجل في الخزنة من غير قيد. بنضيفها للقائمة.
+drop trigger if exists trg_gl_cash_other on public.cash_transactions;
+create trigger trg_gl_cash_other
+  after insert on public.cash_transactions
+  for each row
+  when (new.source_type = any (array[
+    'transfer', 'custody_transfer_in', 'custody_transfer_out',
+    'manual', 'shift_opening', 'shift_variance'
+  ]))
+  execute function public.gl_trigger_cash_other();
+
+-- ---------------------------------------------------------------------------
 -- 0.1) حساب الدرج اللي الوردية بتتحرك عليه
 -- ---------------------------------------------------------------------------
 create or replace function public.shift_cash_account_id(p_shift_id uuid)
