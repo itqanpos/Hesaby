@@ -135,7 +135,44 @@ class CustodyRepository {
     return res as Map<String, dynamic>;
   }
 
+
+  /// تسليم/تحصيل لمندوب ربطه ناقص (نوعه «عهدة» ومفيش مخزن/خزنة عهدة).
+  ///
+  /// الدالتين على القاعدة بيقروا `sales_reps.warehouse_id` / `treasury_id`،
+  /// فلو الربط ناقص بيرجعوا «المندوب ليس لديه مخزن عهدة» ومفيش أي مسار في
+  /// الواجهة بيعمل المخزن. هنا بنجهّز العهدة بنفس دالة التفعيل الموجودة
+  /// (`admin_grant_rep_custody`) وبنعيد المحاولة مرة واحدة — من غير أي تغيير
+  /// في دوال القاعدة المشتركة.
+  bool _isMissingCustody(Object error) {
+    final String msg = error.toString();
+    return msg.contains('has no custody warehouse') ||
+        msg.contains('has no custody treasury');
+  }
+
   Future<Map<String, dynamic>> transferCash({
+    required String companyId,
+    required String repId,
+    required String direction,
+    required double amount,
+    String? notes,
+  }) async {
+    Map<String, dynamic> call() => _transferCashOnce(
+          companyId: companyId,
+          repId: repId,
+          direction: direction,
+          amount: amount,
+          notes: notes,
+        );
+    try {
+      return await call();
+    } on Object catch (error) {
+      if (!_isMissingCustody(error)) rethrow;
+      await grantCustody(companyId: companyId, repId: repId);
+      return call();
+    }
+  }
+
+  Future<Map<String, dynamic>> _transferCashOnce({
     required String companyId,
     required String repId,
     required String direction,
@@ -181,6 +218,29 @@ class CustodyRepository {
   }
 
   Future<Map<String, dynamic>> transferStock({
+    required String companyId,
+    required String repId,
+    required String direction,
+    required List<Map<String, dynamic>> items,
+    String? notes,
+  }) async {
+    Map<String, dynamic> call() => _transferStockOnce(
+          companyId: companyId,
+          repId: repId,
+          direction: direction,
+          items: items,
+          notes: notes,
+        );
+    try {
+      return await call();
+    } on Object catch (error) {
+      if (!_isMissingCustody(error)) rethrow;
+      await grantCustody(companyId: companyId, repId: repId);
+      return call();
+    }
+  }
+
+  Future<Map<String, dynamic>> _transferStockOnce({
     required String companyId,
     required String repId,
     required String direction,
