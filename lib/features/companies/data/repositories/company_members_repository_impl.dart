@@ -64,6 +64,25 @@ class CompanyMembersRepositoryImpl implements CompanyMembersRepository {
   }
 
   @override
+  @override
+  Future<void> setMemberPassword({
+    required String memberId,
+    required String password,
+  }) async {
+    try {
+      await _dataSource.setMemberPassword(
+        memberId: memberId,
+        password: password,
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace, operation: 'setMemberPassword');
+    } on MemberException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'setMemberPassword');
+    }
+  }
+
   Future<CompanyMember> updateMember({
     required String memberId,
     String? role,
