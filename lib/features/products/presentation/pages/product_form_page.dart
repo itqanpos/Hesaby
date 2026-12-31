@@ -718,71 +718,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 ),
               ],
               const SizedBox(height: AppSpacing.s20),
-              const _SectionHeader(
-                title: 'الأسعار',
-                icon: Icons.attach_money_outlined,
-              ),
-              const SizedBox(height: AppSpacing.s10),
-              _ResponsiveRow(
-                left: AppTextField(
-                  controller: _costPriceController,
-                  label: 'سعر التكلفة *',
-                  hint: '0.00',
-                  enabled: !_isSubmitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  validator: _validatePrice,
-                ),
-                right: AppTextField(
-                  controller: _sellingPriceController,
-                  label: 'سعر البيع *',
-                  hint: '0.00',
-                  enabled: !_isSubmitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  validator: _validatePrice,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s10),
-              _MarginIndicator(margin: _computeMargin()),
-              const SizedBox(height: AppSpacing.s12),
-              _ResponsiveRow(
-                left: AppTextField(
-                  controller: _minSellingPriceController,
-                  label: 'الحد الأدنى للبيع',
-                  hint: 'اختياري — للتفاوض',
-                  enabled: !_isSubmitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  validator: _validateOptionalPrice,
-                ),
-                right: AppTextField(
-                  controller: _taxRateController,
-                  label: 'الضريبة %',
-                  hint: '0-100',
-                  enabled: !_isSubmitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  validator: _validateTaxRate,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s6),
-              Text(
-                'الحد الأدنى: أقل سعر يمكن للكاشير إدخاله. '
-                'الضريبة: تُطبَّق على هذا المنتج تحديدًا.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _minStockController,
                 label: 'الحد الأدنى للمخزون',
@@ -866,7 +801,79 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               ],
             ];
 
-            final List<Widget> sideColumn = _buildUnitsColumn(unitsAsync);
+            // الديسكتوب: العمود اليمين «بيانات أساسية»، والشمال «أسعار ووحدات».
+            final List<Widget> priceColumn = <Widget>[
+              const _SectionHeader(
+                title: 'الأسعار',
+                icon: Icons.attach_money_outlined,
+              ),
+              const SizedBox(height: AppSpacing.s10),
+              _ResponsiveRow(
+                left: AppTextField(
+                  controller: _costPriceController,
+                  label: 'سعر التكلفة *',
+                  hint: '0.00',
+                  enabled: !_isSubmitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: _validatePrice,
+                ),
+                right: AppTextField(
+                  controller: _sellingPriceController,
+                  label: 'سعر البيع *',
+                  hint: '0.00',
+                  enabled: !_isSubmitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: _validatePrice,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s10),
+              _MarginIndicator(margin: _computeMargin()),
+              const SizedBox(height: AppSpacing.s12),
+              _ResponsiveRow(
+                left: AppTextField(
+                  controller: _minSellingPriceController,
+                  label: 'الحد الأدنى للبيع',
+                  hint: 'اختياري — للتفاوض',
+                  enabled: !_isSubmitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: _validateOptionalPrice,
+                ),
+                right: AppTextField(
+                  controller: _taxRateController,
+                  label: 'الضريبة %',
+                  hint: '0-100',
+                  enabled: !_isSubmitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: _validateTaxRate,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s6),
+              Text(
+                'الحد الأدنى: أقل سعر يمكن للكاشير إدخاله. '
+                'الضريبة: تُطبَّق على هذا المنتج تحديدًا.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+            ];
+            final List<Widget> sideColumn = <Widget>[
+              ...priceColumn,
+              const SizedBox(height: AppSpacing.s20),
+              ..._buildUnitsColumn(unitsAsync),
+            ];
 
             return Column(
               children: <Widget>[
