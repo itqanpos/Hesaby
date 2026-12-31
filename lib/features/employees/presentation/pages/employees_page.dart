@@ -6,11 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
-import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/pages/members_page.dart';
 import '../../../custody/presentation/providers/custody_providers.dart';
 import 'advances_page.dart';
+import 'attendance_page.dart';
 import 'salaries_page.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/sales_rep.dart';
@@ -28,7 +28,11 @@ import '../../../targets/presentation/widgets/rep_target_sheet.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
 class EmployeesPage extends ConsumerStatefulWidget {
-  const EmployeesPage({super.key});
+  const EmployeesPage({super.key, this.initialTab = 0});
+
+  /// التاب اللي الصفحة بتفتح عليه — مسار «سجل الحضور» القديم بيحوّل هنا
+  /// على تاب «الحضور» بدل ما يفتح شاشة تانية.
+  final int initialTab;
 
   @override
   ConsumerState<EmployeesPage> createState() => _EmployeesPageState();
@@ -40,9 +44,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   final TextEditingController _repSearchController = TextEditingController();
   late final TabController _tabController;
 
-  /// مؤشر تاب «الحضور» — مش شاشة جوه التاب، بيفتح راوته.
-  /// ترتيب التابات بعد نقل الأعضاء/السلف/الرواتب جوه «الفريق».
-  static const int _tabsCount = 3;
+  /// تابات «الفريق»: الأعضاء / السلف / الرواتب / الحضور.
+  /// «الحضور» كان زرار في الهيدر بيفتح مسار لوحده، وبقى تاب هنا (طلب محمد).
+  static const int _tabsCount = 4;
 
   /// آخر تاب محتوى اتفتح، عشان نرجّع له بعد ما الحضور يتفتح.
 
@@ -53,7 +57,11 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabsCount, vsync: this);
+    _tabController = TabController(
+      length: _tabsCount,
+      initialIndex: widget.initialTab.clamp(0, _tabsCount - 1),
+      vsync: this,
+    );
     _tabController.addListener(() => setState(() {}));
   }
 
@@ -238,16 +246,13 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                     text: 'الرواتب',
                     icon: Icon(Icons.account_balance_outlined, size: 18),
                   ),
+                  Tab(
+                    text: 'الحضور',
+                    icon: Icon(Icons.calendar_month_outlined, size: 18),
+                  ),
                 ],
               ),
       ),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.calendar_month_outlined,
-          label: 'سجل الحضور',
-          onSelected: () => context.goNamed(AppRouter.attendanceName),
-        ),
-      ],
       body: desktop
           ? _buildDesktopBody(tabIndex, _tabs)
           : TabBarView(controller: _tabController, children: _tabs),
@@ -277,6 +282,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       ),
       const AdvancesPage(embedded: true),
       const SalariesPage(embedded: true),
+      const AttendancePage(embedded: true),
         ];
       // تاب «العهدة» اتشال: الصفحة نفسها بقت بند مستقل في الدرج
       // («العهدة والمندوبين» → /custody)، فمفيش نسختين لنفس الشاشة.
@@ -311,17 +317,11 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   ('members', 'الأعضاء'),
                   ('advances', 'السلف'),
                   ('salaries', 'الرواتب'),
+                  ('attendance', 'الحضور'),
                 ],
               ),
             ],
-            actions: <Widget>[
-              DeskIconAction(
-                icon: Icons.calendar_month_outlined,
-                tooltip: 'سجل الحضور',
-                label: 'سجل الحضور',
-                onPressed: () => context.goNamed(AppRouter.attendanceName),
-              ),
-            ],
+            actions: const <Widget>[],
           ),
           const SizedBox(height: Desk.gap),
           Expanded(
@@ -336,6 +336,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     'members',
     'advances',
     'salaries',
+    'attendance',
   ];
 
   // ═══════════════════ الديسكتوب ═══════════════════

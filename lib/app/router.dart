@@ -100,7 +100,6 @@ import '../features/backup/presentation/pages/restore_page.dart';
 import '../features/product_import/domain/entities/contact_import.dart';
 import '../features/product_import/presentation/pages/contact_import_page.dart';
 import '../features/product_import/presentation/pages/product_import_page.dart';
-import '../features/employees/presentation/pages/attendance_page.dart';
 import '../core/network/presentation/pending_operations_page.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_error.dart';
@@ -639,10 +638,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRouter.attendancePath,
         name: AppRouter.attendanceName,
-        builder: (BuildContext context, GoRouterState state) => const RoleGate(
-          roles: teamPageRoles,
-          child: AttendancePage(),
-        ),
+        // «سجل الحضور» بقى تاب جوه «الفريق». المسار بيفضل شغال للينكات
+        // القديمة والـbookmarks وبيحوّل على التاب على طول.
+        redirect: (BuildContext context, GoRouterState state) =>
+            '${AppRouter.employeesPath}?tab=attendance',
       ),
       GoRoute(
         path: AppRouter.pendingOperationsPath,
@@ -690,9 +689,13 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRouter.employeesPath,
         name: AppRouter.employeesName,
         // صفحة الفريق للمالك والمديرين بس — نفس القاعدة في السايدبار.
-        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+        builder: (BuildContext context, GoRouterState state) => RoleGate(
           roles: teamPageRoles,
-          child: EmployeesPage(),
+          child: EmployeesPage(
+            initialTab: state.uri.queryParameters['tab'] == 'attendance'
+                ? 3
+                : 0,
+          ),
         ),
       ),
       GoRoute(
