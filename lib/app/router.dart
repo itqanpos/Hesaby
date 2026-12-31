@@ -13,6 +13,7 @@ import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/notifications/presentation/providers/push_providers.dart';
 import '../features/auth/presentation/pages/demo_entry_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/reset_password_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/providers/profile_gate.dart';
@@ -123,6 +124,10 @@ abstract final class AppRouter {
 
   static const String signupPath = '/signup';
   static const String signupName = 'signup';
+
+  /// شاشة كلمة المرور الجديدة، بتتفتح من لينك إعادة التعيين في الإيميل.
+  static const String resetPasswordPath = '/reset-password';
+  static const String resetPasswordName = 'reset-password';
 
   /// لينك الديمو: بيدخل على محل تجريبي جاهز من غير تسجيل.
   static const String demoPath = '/demo';
@@ -492,6 +497,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         return AppRouter.loginPath;
       }
 
+      // لينك إعادة تعيين كلمة المرور بيفتح جلسة استرجاع: بنوديه على شاشة
+      // الباسورد الجديد قبل أي شاشة تانية، وإلا كان دخل التطبيق عادي بكلمة
+      // مرور قديمة هو أصلًا ناسيها. وبعد ما يحفظها (العلامة بتتقفل) الشاشة
+      // بتبقى ممنوعة زي أي شاشة مش من شغله.
+      if (location == AppRouter.resetPasswordPath) {
+        return auth.requiresPasswordReset ? null : AppRouter.homePath;
+      }
+      if (auth.requiresPasswordReset) {
+        return AppRouter.resetPasswordPath;
+      }
+
       if (location == AppRouter.loginPath ||
           location == AppRouter.signupPath) {
         final AsyncValue<UserProfile?> profileAsync =
@@ -537,6 +553,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.loginName,
         builder: (BuildContext context, GoRouterState state) =>
             const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRouter.resetPasswordPath,
+        name: AppRouter.resetPasswordName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ResetPasswordPage(),
       ),
       GoRoute(
         path: AppRouter.signupPath,

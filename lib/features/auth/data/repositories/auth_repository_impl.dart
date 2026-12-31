@@ -120,6 +120,27 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> requestPasswordReset({required String email}) async {
+    try {
+      await _remoteDataSource.requestPasswordReset(email);
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSupabaseAuthException(error, stackTrace);
+    } on AuthException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknownException(
+        error,
+        stackTrace,
+        operation: 'requestPasswordReset',
+      );
+    }
+  }
+
+  @override
+  Stream<bool> get passwordRecoveryEvents =>
+      _remoteDataSource.passwordRecoveryEvents();
+
+  @override
   Future<void> changePassword({required String newPassword}) async {
     try {
       await _remoteDataSource.updatePassword(newPassword: newPassword);

@@ -75,6 +75,35 @@ class AuthRemoteDataSource {
       ? '${Uri.base.scheme}://${Uri.base.host}${Uri.base.path}'
       : 'io.supabase.hesabi://login-callback';
 
+  /// يبعت لينك إعادة تعيين كلمة المرور على إيميل المستخدم.
+  Future<void> requestPasswordReset(String email) async {
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      throw const AuthException(
+        type: AuthFailureType.unknown,
+        cause: _supabaseUnavailableMessage,
+      );
+    }
+    await client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: _emailRedirectTo,
+    );
+  }
+
+  /// بينبعث لما الجلسة تيجي من لينك إعادة تعيين كلمة المرور.
+  ///
+  /// السوپابيس بتبعت الحدث `passwordRecovery` لما المستخدم يفتح اللينك،
+  /// والتطبيق بيستخدمه إنه يوديه على شاشة الباسورد الجديد بدل ما يدخّله
+  /// التطبيق عادي بكلمة مرور قديمة هو أصلًا ناسيها.
+  Stream<bool> passwordRecoveryEvents() {
+    final SupabaseClient? client = _client;
+    if (client == null) return const Stream<bool>.empty();
+    return client.auth.onAuthStateChange
+        .where((AuthState event) =>
+            event.event == AuthChangeEvent.passwordRecovery)
+        .map((AuthState _) => true);
+  }
+
   Future<AuthSessionModel> signInWithPassword({
     required String email,
     required String password,
