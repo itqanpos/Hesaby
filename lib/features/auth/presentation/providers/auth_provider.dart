@@ -33,22 +33,37 @@ const Duration kSessionRestoreRetryDelay = Duration(milliseconds: 500);
 
 @immutable
 class AuthState extends Equatable {
-  const AuthState({required this.status, this.session});
+  const AuthState({
+    required this.status,
+    this.session,
+    this.requiresPasswordReset = false,
+  });
 
   const AuthState.unknown() : this(status: AuthStatus.unknown);
-  const AuthState.unauthenticated() : this(status: AuthStatus.unauthenticated);
-  const AuthState.authenticated(AuthSession session)
-      : this(status: AuthStatus.authenticated, session: session);
+  const AuthState.unauthenticated()
+      : this(status: AuthStatus.unauthenticated);
+  const AuthState.authenticated(
+    AuthSession session, {
+    bool requiresPasswordReset = false,
+  }) : this(
+          status: AuthStatus.authenticated,
+          session: session,
+          requiresPasswordReset: requiresPasswordReset,
+        );
 
   final AuthStatus status;
   final AuthSession? session;
+
+  /// المستخدم داخل من لينك «إعادة تعيين كلمة المرور»: لازم يحدد باسورد
+  /// جديد قبل ما يكمل في التطبيق.
+  final bool requiresPasswordReset;
 
   bool get isUnknown => status == AuthStatus.unknown;
   bool get isAuthenticated => status == AuthStatus.authenticated;
   bool get isUnauthenticated => status == AuthStatus.unauthenticated;
 
   @override
-  List<Object?> get props => <Object?>[status, session];
+  List<Object?> get props => <Object?>[status, session, requiresPasswordReset];
 }
 
 final Provider<AuthRemoteDataSource> authRemoteDataSourceProvider =
@@ -93,9 +108,25 @@ class AuthNotifier extends Notifier<AuthState> {
       },
     );
 
+    final StreamSubscription<bool> recoverySubscription =
+        repository.passwordRecoveryEvents.listen(
+      (bool _) {
+        if (_isDisposed) return;
+        state = AuthState(
+          status: state.status,
+          session: state.session,
+          requiresPasswordReset: true,
+        );
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.error('Password recovery stream error', error, stackTrace);
+      },
+    );
+
     ref.onDispose(() {
       _isDisposed = true;
       subscription.cancel();
+      recoverySubscription.cancel();
     });
 
     // Fire-and-forget session restoration — must never block the app.
@@ -176,6 +207,31 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// يبعت لينك إعادة تعيين كلمة المرور على إيميل المستخدم.
+  Future<AuthFailureType?> requestPasswordReset(String email) async {
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .requestPasswordReset(email: email);
+      return null;
+    } on AuthException catch (error) {
+      return error.type;
+    }
+  }
+
+  /// يحفظ كلمة المرور الجديدة بعد ما المستخدم يفتح لينك إعادة التعيين،
+  /// وبعدها يفضل داخل عادي من غير ما يحتاج يسجّل دخول تاني.
+  Future<AuthFailureType?> completePasswordReset({
+    required String newPassword,
+  }) async {
+    final AuthFailureType? failure =
+        await changePassword(newPassword: newPassword);
+    if (failure != null) return failure;
+    if (_isDisposed) return null;
+    state = AuthState(status: state.status, session: state.session);
+    return null;
+  }
+
   Future<AuthFailureType?> changePassword({
     required String newPassword,
   }) async {
@@ -232,9 +288,19 @@ class AuthNotifier extends Notifier<AuthState> {
 
   void _applySession(AuthSession? session) {
     if (_isDisposed) return;
+    // علامة إعادة التعيين بتفضل شغّالة عبر تحديثات الجلسة: السوپابيس بتبعت
+    // signedIn وpasswordRecovery ورا بعض في نفس اللينك، فلو مسحناها مع
+    // signedIn المستخدم كان هيعدّي شاشة الباسورد الجديد.
+    final bool recovery = state.requiresPasswordReset;
     state = session == null
-        ? const AuthState.unauthenticated()
-        : AuthState.authenticated(session);
+        ? AuthState(
+            status: AuthStatus.unauthenticated,
+            requiresPasswordReset: recovery,
+          )
+        : AuthState.authenticated(
+            session,
+            requiresPasswordReset: recovery,
+          );
   }
 }
 
