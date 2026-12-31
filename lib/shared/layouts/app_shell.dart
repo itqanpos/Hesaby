@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../core/network/operation_trigger.dart';
 import '../../core/responsive/responsive_helper.dart';
 import '../../core/app_config/app_config_provider.dart';
+import '../../features/app_update/presentation/widgets/update_available_banner.dart';
 import '../../features/companies/domain/entities/company_device.dart';
 import '../../features/companies/presentation/providers/company_devices_providers.dart';
 import '../../features/notifications/presentation/providers/notifications_live_provider.dart';
@@ -165,6 +166,7 @@ class AppShell extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           if (announcementBanner != null) announcementBanner,
+          const AppUpdateBanner(),
           const CompanyStatusBanner(),
           const SyncStatusIndicator(),
           Expanded(
