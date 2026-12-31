@@ -13,7 +13,7 @@ import 'scan_image_pick_result.dart';
 Future<PickedScanImage?> pickScanImage(ScanImageSource source) async {
   if (source == ScanImageSource.files) {
     final FilePickerResult? result =
-        await FilePicker.platform.pickFiles(withData: true);
+        await FilePicker.pickFiles(withData: true);
     final PlatformFile? file = result?.files.isEmpty ?? true
         ? null
         : result!.files.single;
