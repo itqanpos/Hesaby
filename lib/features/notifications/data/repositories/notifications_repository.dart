@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../app_update/domain/app_release.dart';
 import '../models/company_notification.dart';
 
 /// Reads the company notification inbox and writes the caller's read state.
@@ -106,6 +107,26 @@ class NotificationsRepository {
       return url.isEmpty ? null : url;
     } on PostgrestException catch (error, stackTrace) {
       AppLogger.error('تعذّر قراءة رابط تحميل الإصدار $releaseId', error, stackTrace);
+      return null;
+    }
+  }
+
+  /// الإصدار الكامل اللي إشعار `app_update` بيشاور عليه.
+  ///
+  /// الضغط على «تحميل» محتاج رقم البناء والحجم والرابط مع بعض، فبنقرا الصف
+  /// مرة واحدة بدل ما نقرا الرابط بس.
+  Future<AppRelease?> appReleaseById(String releaseId) async {
+    try {
+      final Map<String, dynamic>? row = await _db
+          .from('app_releases')
+          .select('id,app,version_name,build_number,release_notes,download_url,'
+              'is_mandatory,is_published,is_latest,file_size_bytes')
+          .eq('id', releaseId)
+          .maybeSingle();
+      if (row == null) return null;
+      return AppRelease.fromMap(row);
+    } on PostgrestException catch (error, stackTrace) {
+      AppLogger.error('تعذّر قراءة الإصدار $releaseId', error, stackTrace);
       return null;
     }
   }
