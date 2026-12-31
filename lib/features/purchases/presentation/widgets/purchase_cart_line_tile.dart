@@ -312,9 +312,10 @@ class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
     });
 
     return Padding(
+      // كثافة الديسكتوب: السطور أقرب لبعضها زي جدول المشتريات.
       padding: const EdgeInsets.symmetric(
         horizontal: CartRowMetrics.horizontalPadding,
-        vertical: AppSpacing.s10,
+        vertical: AppSpacing.s4,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

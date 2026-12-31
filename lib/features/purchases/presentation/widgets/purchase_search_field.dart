@@ -50,6 +50,13 @@ class _PurchaseSearchFieldState
     final String initial = ref.read(purchaseSearchProvider).query;
     _controller = TextEditingController(text: initial);
     _focusNode = ref.read(purchaseSearchFocusNodeProvider);
+    // الكاشير يفتح الفاتورة ويلاقي المؤشر جوه خانة الباركود جاهز للكتابة،
+    // مش محتاج يدوس عليها الأول.
+    if (initial.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_focusNode.hasFocus) _focusNode.requestFocus();
+      });
+    }
   }
 
   @override
@@ -209,20 +216,40 @@ class _PurchaseSearchFieldState
       },
     );
 
+    // إطار ولون واضح للخانة اللي الكاشير بيكتب فيها — على الديسكتوب الخانة دي
+    // هي نقطة البداية، فلازم تبان شغالة من غير ما يخمّن.
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s8),
-      child: TextField(
+      child: ListenableBuilder(
+        listenable: _focusNode,
+        builder: (BuildContext context, Widget? _) {
+          final bool focused = _focusNode.hasFocus;
+          return TextField(
+        autofocus: _controller.text.isEmpty,
         controller: _controller,
         focusNode: _focusNode,
         textInputAction: TextInputAction.search,
         onChanged: _scheduleQuery,
         onSubmitted: _handleSubmitted,
         decoration: InputDecoration(
+          filled: true,
+          fillColor: focused
+              ? scheme.primary.withValues(alpha: 0.06)
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
           hintText: 'ابحث بالاسم أو الكود أو امسح الباركود',
           prefixIcon: const Icon(Icons.search),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.s12,
             vertical: AppSpacing.s14,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: scheme.outlineVariant),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: scheme.primary, width: 1.8),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
@@ -253,6 +280,8 @@ class _PurchaseSearchFieldState
             },
           ),
         ),
+          );
+        },
       ),
     );
   }

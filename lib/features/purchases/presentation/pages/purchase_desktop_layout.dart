@@ -3,10 +3,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/formatters.dart';
+import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_cart.dart';
 import '../../domain/entities/purchase_cart_line.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_search_notifier.dart';
+import '../providers/purchase_providers.dart';
 import '../state/purchase_providers.dart';
 import '../widgets/purchase_bottom_panel.dart';
 import '../widgets/purchase_cart_list.dart';
@@ -61,7 +64,7 @@ class PurchaseDesktopLayout extends ConsumerWidget {
               Expanded(
                 child: isSearching
                     ? const PurchaseResultsList()
-                    : const _SearchHint(),
+                    : const _RecentPurchases(),
               ),
             ],
           ),
@@ -95,6 +98,154 @@ class PurchaseDesktopLayout extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// المساحة الوسطى قبل ما يبدأ البحث: آخر المشتريات، عشان الكاشير يشوف آخر
+/// فواتير الشراء بدل شاشة فاضية. لو مفيش داتا بترجع للتلميح القديم.
+class _RecentPurchases extends ConsumerWidget {
+  const _RecentPurchases();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final List<Purchase>? all = ref.watch(purchasesProvider).valueOrNull;
+    if (all == null || all.isEmpty) return const _SearchHint();
+
+    final List<Purchase> recent = all.take(6).toList(growable: false);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.history,
+                  size: AppFontSize.f18,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.s6),
+                Text(
+                  'آخر المشتريات',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${AppFormatters.integer(recent.length)} فاتورة',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            height: AppSpacing.s32,
+            color: scheme.surfaceContainerHighest,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'الفاتورة',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'التاريخ',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'الإجمالي',
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: recent.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Purchase purchase = recent[index];
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s8,
+                    vertical: AppSpacing.s8,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          (purchase.invoiceNumber ?? '').isEmpty
+                              ? 'بدون رقم'
+                              : purchase.invoiceNumber!,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          AppFormatters.date(purchase.purchaseDate),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          AppFormatters.money(purchase.total),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
