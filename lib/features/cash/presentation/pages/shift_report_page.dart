@@ -1,5 +1,6 @@
 // lib/features/cash/presentation/pages/shift_report_page.dart
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
@@ -75,7 +76,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
     double? diff,
     ShiftTotals totals,
   ) async {
-    final ReceiptPaperSize preferred = ref.read(resolvedPaperSizeProvider);
+    final ReceiptPaperSize preferred = resolvedReceiptSize(ref);
     final ReceiptPaperSize? selectedSize = await showDialog<ReceiptPaperSize>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -219,6 +220,19 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
       // A name a printer and a filesystem both like: latin, digits and a date.
       final String fileName =
           'shift-${FileNames.date(shift.openedAt)}.pdf';
+
+      // على الويب مفيش طابعة التطبيق: التقرير بيتسلّم للمتصفح على طول.
+      if (kIsWeb) {
+        await handOffPdf(
+          bytes: bytes,
+          filename: fileName,
+          context: context,
+          kind: PdfHandoffKind.shiftReport,
+          paperWidthMm: selectedSize.rollWidthMm,
+        );
+        return;
+      }
+
       // «اطبع» بتطبع على طابعة التطبيق؛ لو مفيش طابعة بنقول السبب
       // وبنعرض «مشاركة» كاختيار صريح بدل ما نفتح الشيت في السر.
       final bool printed = selectedSize != ReceiptPaperSize.a4 &&

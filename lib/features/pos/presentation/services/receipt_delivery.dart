@@ -9,8 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
+import '../../../../shared/printing/paper_size_resolver.dart';
 import '../../data/services/pdf_receipt_builder.dart';
-import '../../data/services/pos_preferences.dart';
 import '../../data/services/receipt_printer.dart';
 import '../../domain/entities/receipt.dart';
 
@@ -29,9 +29,9 @@ abstract final class ReceiptDelivery {
         : PrintStyleSettings.fromCompanySettings(settings);
   }
 
-  static ReceiptPaperSize _size(WidgetRef ref) =>
-      ref.read(posPaperSizeProvider).valueOrNull ??
-      PosPreferences.defaultPaperSize;
+  /// مقاس الإيصال على الجهاز ده — وعلى الويب ٨٠ مم دايماً (A4 اختيار
+  /// صريح من ديالوج الطباعة، مش إعداد جهاز).
+  static ReceiptPaperSize _size(WidgetRef ref) => resolvedReceiptSize(ref);
 
   /// مشاركة الإيصال كملف PDF عبر شيت المشاركة العادي (واتساب، بريد، أي
   /// تطبيق). المستخدم بيختار واتساب بنفسه — قرار محمد: مفيش فتح محادثة

@@ -35,6 +35,7 @@ import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../shared/printing/paper_size_resolver.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
 enum DirectSalePrintResult { success, noPrinter, connectFailed, sendFailed }
@@ -113,7 +114,7 @@ Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt r
   try {
     final Uint8List? logoBytes = await _loadLogoBytes(ref);
     final PrintStyleSettings style = _readStyle(ref);
-    final ReceiptPaperSize size = ref.read(posPaperSizeProvider).valueOrNull ?? PosPreferences.defaultPaperSize;
+    final ReceiptPaperSize size = resolvedReceiptSize(ref);
 
     final Uint8List pdfBytes = await PdfReceiptBuilder.build(
       receipt: receipt,
@@ -123,14 +124,15 @@ Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt r
     );
 
     // On the web there is no share sheet and no temp directory, so the image
-    // path below cannot work there. Printing.sharePdf hands the PDF to the
-    // browser (download / print), which is the file the thermal printer gets.
+    // path below cannot work there. The PDF is the document the browser
+    // prints or downloads — an 80 mm page, not the app page on A4.
     if (kIsWeb) {
       await handOffPdf(
         bytes: pdfBytes,
         filename: 'invoice-$filenameSuffix.pdf',
         context: context,
         kind: PdfHandoffKind.invoice,
+        paperWidthMm: size.rollWidthMm,
       );
       return true;
     }

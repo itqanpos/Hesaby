@@ -15,7 +15,21 @@ import '../../domain/services/receipt_number_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/theme/app_colors.dart';
 
-enum ReceiptPaperSize { mm58, mm80, a4 }
+enum ReceiptPaperSize {
+  mm58,
+  mm80,
+  a4;
+
+  /// عرض ورق الرول بالمليمتر، و`null` للورق الكامل (A4).
+  ///
+  /// المتصفح بيطبع مستند الـPDF بمقاس صفحته، فالرقم ده هو اللي بيخلي
+  /// الإيصال يطلع ٨٠ مم مش A4.
+  double? get rollWidthMm => switch (this) {
+        ReceiptPaperSize.mm58 => 58,
+        ReceiptPaperSize.mm80 => 80,
+        ReceiptPaperSize.a4 => null,
+      };
+}
 
 abstract final class PdfReceiptBuilder {
   /// ارتفاع ورق الرول: بيتبع المحتوى مش صفحة ثابتة.

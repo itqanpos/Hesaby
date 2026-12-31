@@ -1,6 +1,7 @@
 // lib/shared/printing/app_print_preview_dialog.dart
 
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -76,13 +77,19 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
       paperWidthDots: _thermalWidthDots(),
       logoBytes: logo,
       style: _readStyle(),
+      // على الويب المستند اللي بيتسلّم بيتعرض في ديالوج فيه «طباعة» و«تنزيل».
+      context: context,
     );
 
     if (!mounted) return;
     setState(() => _isPrintingThermal = false);
     if (success) {
       Navigator.of(context).pop();
-      showAppMessage(context, 'تم إرسال الإيصال للطابعة الحرارية.');
+      // على الويب المستخدم شاف ديالوج الطباعة/التنزيل نفسه، فمفيش داعي
+      // لرسالة تانية فوقه.
+      if (!kIsWeb) {
+        showAppMessage(context, 'تم إرسال الإيصال للطابعة الحرارية.');
+      }
     } else {
       showSheetError('تعذّرت الطباعة. تأكد من اتصال الطابعة.');
     }
@@ -95,6 +102,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
       receipt: widget.receipt,
       logoBytes: logo,
       style: _readStyle(),
+      context: context,
     );
 
     if (!mounted) return;
@@ -113,6 +121,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
       receipt: widget.receipt,
       logoBytes: logo,
       style: _readStyle(),
+      context: context,
     );
 
     if (!mounted) return;
@@ -163,9 +172,11 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (hasPrinter) ...[
+            if (hasPrinter || kIsWeb) ...[
               AppButton(
-                label: 'طباعة إيصال حراري',
+                // على الويب الزرار ده بيسلّم مستند ٨٠ مم للمتصفح — مفيش
+                // طابعة مربوطة بالتطبيق، فالاسم يقول اللي هيطلع فعلاً.
+                label: kIsWeb ? 'طباعة إيصال ٨٠ مم' : 'طباعة إيصال حراري',
                 icon: Icons.receipt_long,
                 expanded: true,
                 size: AppButtonSize.large,
@@ -179,7 +190,9 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
               label: 'طباعة A4',
               icon: Icons.print_outlined,
               expanded: true,
-              size: hasPrinter ? AppButtonSize.medium : AppButtonSize.large,
+              size: hasPrinter || kIsWeb
+                  ? AppButtonSize.medium
+                  : AppButtonSize.large,
               isLoading: _isPrintingA4,
               onPressed: _isBusy ? null : _handleA4Print,
             ),
