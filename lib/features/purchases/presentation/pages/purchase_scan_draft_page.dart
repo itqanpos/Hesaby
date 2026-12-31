@@ -551,7 +551,7 @@ class _ReceiptImage extends StatelessWidget {
         ),
       ),
       child: Container(
-        height: 180,
+        height: 220,
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(AppRadius.r12),
@@ -560,13 +560,16 @@ class _ReceiptImage extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            Image.memory(
-              data,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              gaplessPlayback: true,
-              errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
-                  const SizedBox.shrink(),
+            // الإيصال طويل ورقيق: «contain» بيعرضه كامل صغير بدل ما يقصّه.
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.s8),
+              child: Image.memory(
+                data,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                    const SizedBox.shrink(),
+              ),
             ),
             PositionedDirectional(
               bottom: AppSpacing.s8,
