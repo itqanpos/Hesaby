@@ -156,6 +156,8 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
         filename: _fileNameFor(receipt),
         context: context,
         kind: PdfHandoffKind.invoice,
+        // على الويب: ورقة ٨٠ مم بمقاس صفحتها، مش صورة الشاشة على A4.
+        paperWidthMm: size.rollWidthMm,
       );
 
       return true;

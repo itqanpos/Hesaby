@@ -1,5 +1,6 @@
 // lib/shared/printing/paper_size_resolver.dart
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/pos/data/services/pdf_receipt_builder.dart';
@@ -33,3 +34,16 @@ final Provider<ReceiptPaperSize> resolvedPaperSizeProvider =
   return ref.watch(posPaperSizeProvider).valueOrNull ??
       PosPreferences.defaultPaperSize;
 });
+
+/// مقاس الإيصال اللي بيتطبع فعلاً على الجهاز ده.
+///
+/// على الويب مفيش طابعة مربوطة بالتطبيق، والإيصال بيتسلّم مستند ٨٠ مم
+/// للمتصفح (يطبعه أو ينزّله). فجهاز متسجّل عليه A4 مايخلّيش طباعة الإيصال
+/// تطلع A4 من غير ما حد يطلب: A4 بيفضل اختيار صريح من ديالوج الطباعة.
+ReceiptPaperSize resolvedReceiptSize(WidgetRef ref) {
+  final ReceiptPaperSize stored = ref.read(resolvedPaperSizeProvider);
+  if (kIsWeb && stored == ReceiptPaperSize.a4) {
+    return ReceiptPaperSize.mm80;
+  }
+  return stored;
+}

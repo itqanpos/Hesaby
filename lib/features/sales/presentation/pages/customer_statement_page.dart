@@ -11,6 +11,7 @@
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -204,8 +205,9 @@ Future<void> _print(
 ) async {
   if (statement.isEmpty) return;
 
-  // 1. اختيار مقاس الطباعة — بيبدأ بالمقاس اللي في الإعدادات.
-  final ReceiptPaperSize preferred = ref.read(resolvedPaperSizeProvider);
+  // 1. اختيار مقاس الطباعة — بيبدأ بالمقاس اللي في الإعدادات (وعلى الويب
+  // ٨٠ مم، لأن الكشف بيتسلّم مستند للمتصفح مش لطابعة التطبيق).
+  final ReceiptPaperSize preferred = resolvedReceiptSize(ref);
   final ReceiptPaperSize? selectedSize = await showDialog<ReceiptPaperSize>(
     context: context,
     builder: (BuildContext ctx) {
@@ -259,6 +261,20 @@ Future<void> _print(
 
     final String fileName =
         'statement-${_statementFileSuffix(statement)}.pdf';
+
+    // على الويب مفيش طابعة التطبيق: الكشف بيتسلّم للمتصفح على طول (٨٠ مم
+    // أو A4 حسب اختيار المستخدم) بدل ما نقول «الطابعة مش متصلة» ثم نعرض
+    // المشاركة كأنها بديل.
+    if (kIsWeb) {
+      await handOffPdf(
+        context: context,
+        bytes: bytes,
+        filename: fileName,
+        kind: PdfHandoffKind.statement,
+        paperWidthMm: selectedSize.rollWidthMm,
+      );
+      return;
+    }
 
     // 3. الطباعة على طابعة التطبيق المحفوظة (راستر الـPDF → ESC/POS).
     // «اطبع» مش بتفتح شيت مشاركة: لو مفيش طابعة بنقول السبب وبنعرض
