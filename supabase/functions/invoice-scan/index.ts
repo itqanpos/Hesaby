@@ -33,8 +33,20 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 /** أقصى عدد قراءات في الدقيقة للمستخدم الواحد. */
 const MAX_CALLS_PER_MINUTE = 20;
 
-/** الأساسي أولًا، وبعده بديل أرخص/أخف وقت الزحمة. */
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+/**
+ * ترتيب الموديلات: الأخف/الأسرع أولًا لأنه أقل عرضة لـ503 وقت الزحمة،
+ * والثقيل يبقى بديل لو الأخف رجّع خطأ.
+ */
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+
+/**
+ * ميزانية الوقت الكلية للقراءة. المستخدم واقف مستني على شاشة فيها عدّاد
+ * ثواني، فالسقف ~٢٥ ثانية، وأي نداء بياخد أقصى ما تسمح بيه الميزانية.
+ */
+const TOTAL_BUDGET_MS = 24_000;
+
+/** أقصى وقت لنداء موديل واحد. */
+const PER_MODEL_MS = 11_000;
 
 const INSTRUCTION = `أنت تقرأ فاتورة مورد مطبوعة أو مكتوبة بخط اليد وتُرجع JSON فقط.
 أرجع الكائن بهذا الشكل بالضبط:
@@ -74,6 +86,7 @@ async function callModel(
   model: string,
   imageBase64: string,
   mimeType: string,
+  timeoutMs: number,
 ): Promise<{ text: string; status: number }> {
   const url =
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -83,6 +96,8 @@ async function callModel(
       "Content-Type": "application/json",
       "x-goog-api-key": apiKey,
     },
+    // مهلة صارمة: من غيرها النداء ممكن يعلّق دقيقتين والمستخدم واقف.
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       contents: [{
         parts: [
@@ -168,21 +183,36 @@ serve(async (req: Request): Promise<Response> => {
 
   await admin.from("invoice_scan_calls").insert({ user_id: userId });
 
-  // fallback بين الموديلات: الأساسي بيرجّع 503 وقت الزحمة.
+  // محاولة أولى على الموديلين، ومحاولة تانية واحدة بس لو فيه وقت متبقّي.
+  // السقف الكلي ٢٤ ثانية، والنداء الواحد ١١ ثانية.
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
   let lastStatus = 0;
   let text = "";
-  for (const model of MODELS) {
-    try {
-      const result = await callModel(GEMINI_API_KEY, model, raw, mimeType);
-      lastStatus = result.status;
-      if (result.status === 200 && result.text.trim().length > 0) {
-        text = result.text;
-        break;
+  for (let pass = 0; pass < 2 && !text; pass++) {
+    for (const model of MODELS) {
+      const remaining = deadline - Date.now();
+      if (remaining < 3_000) break;
+      try {
+        const result = await callModel(
+          GEMINI_API_KEY,
+          model,
+          raw,
+          mimeType,
+          Math.min(PER_MODEL_MS, remaining),
+        );
+        lastStatus = result.status;
+        if (result.status === 200 && result.text.trim().length > 0) {
+          text = result.text;
+          break;
+        }
+        // 400/401/403 مش هتتحسن بإعادة المحاولة.
+        if (result.status === 400 || result.status === 401 || result.status === 403) {
+          return json({ ok: false, error: "unreadable", status: result.status }, 422);
+        }
+      } catch (e) {
+        console.error(`invoice-scan model ${model} pass ${pass} threw:`, e);
+        lastStatus = 504;
       }
-      if (result.status !== 503 && result.status !== 429) break;
-    } catch (e) {
-      console.error(`invoice-scan model ${model} threw:`, e);
-      lastStatus = 502;
     }
   }
 
