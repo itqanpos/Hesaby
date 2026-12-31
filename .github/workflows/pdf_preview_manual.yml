@@ -6,6 +6,9 @@ name: PDF preview (manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/web-80mm-receipt-print
 
 permissions:
   contents: read
