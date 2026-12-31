@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
@@ -16,6 +15,8 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../app_update/domain/app_release.dart';
+import '../../../app_update/presentation/widgets/update_download_sheet.dart';
 import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/push_enable_card.dart';
@@ -255,6 +256,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     }
     if (!context.mounted) return;
 
+    // إشعار التحديث مالوش شاشة: الضغط عليه بيفتح التنزيل الداخلي مباشرة.
+    if (notification.type == 'app_update') {
+      await _downloadUpdate(context, ref, notification);
+      return;
+    }
+
     final String? routeName = _routeName(notification.route);
     if (routeName == null) {
       // إشعار مالوش شاشة معروفة (نوع جديد من السيرفر قبل ما التطبيق يعرفه).
@@ -271,11 +278,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     await context.pushNamed(routeName);
   }
 
-  /// Opens the direct download link of an `app_update` notification.
+  /// بينزّل تحديث التطبيق **جوه التطبيق** (تقدم + إلغاء + تسطيب).
   ///
-  /// The link lives on the release row, not on the notification, so it is read
-  /// on tap. Anything that goes wrong ends in a message: a dead link must never
-  /// look like a tap that did nothing.
+  /// مش بيفتح المتصفح: الضغط على إشعار التحديث أو زرار «تحديث الآن» بيوصل
+  /// هنا، والرابط بيتقرا من صف الإصدار عشان الرابط المصحّح يوصل للكل من غير
+  /// ما نعيد كتابة الإشعارات اللي اتبعتت.
   Future<void> _downloadUpdate(
     BuildContext context,
     WidgetRef ref,
@@ -285,22 +292,21 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String? releaseId = notification.entityId;
     if (releaseId == null) {
-      showAppErrorWith(messenger, scheme, 'تعذّر العثور على رابط التحديث.');
+      showAppErrorWith(messenger, scheme, 'تعذّر العثور على بيانات التحديث.');
       return;
     }
 
-    String? url;
+    AppRelease? release;
     try {
-      url = await ref
+      release = await ref
           .read(notificationsRepositoryProvider)
-          .appReleaseDownloadUrl(releaseId);
+          .appReleaseById(releaseId);
     } on Object {
-      url = null;
+      release = null;
     }
     if (!context.mounted) return;
 
-    final Uri? uri = url == null ? null : Uri.tryParse(url);
-    if (uri == null || !uri.hasScheme) {
+    if (release == null || !release.hasDownloadUrl) {
       showAppErrorWith(
         messenger,
         scheme,
@@ -309,17 +315,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       return;
     }
 
-    try {
-      final bool launched = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!launched) {
-        showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
-      }
-    } on Object {
-      showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
-    }
+    await showAppUpdateSheet(context, release: release);
   }
 
   /// The notification stores the app route *name*, so a screen that is renamed
@@ -435,16 +431,16 @@ class NotificationTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (notification.body != null && notification.body!.isNotEmpty)
+          if (_bodyText.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s2),
-              child: Text(notification.body!, style: theme.textTheme.bodySmall),
+              child: Text(_bodyText, style: theme.textTheme.bodySmall),
             ),
           if (onDownload != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s8),
               child: AppButton(
-                label: 'تحميل مباشر',
+                label: 'تحديث الآن',
                 icon: Icons.download,
                 size: AppButtonSize.small,
                 onPressed: onDownload,
@@ -462,6 +458,18 @@ class NotificationTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// نص الإشعار. إشعار التحديث بيحمل اللينك في آخره للاستخدام من برّه
+  /// التطبيق؛ جوه التطبيق بنشيله لأن الضغط بقى بينزّل بنفسه، ولينك طويل في
+  /// النص بيوهم المستخدم إنه لازم ينسخه ويفتحه في المتصفح.
+  String get _bodyText {
+    final String raw = notification.body ?? '';
+    if (raw.isEmpty) return raw;
+    if (notification.type != 'app_update') return raw;
+    final int at = raw.indexOf('http');
+    final String head = at > 0 ? raw.substring(0, at) : raw;
+    return head.replaceAll(RegExp(r'[·\-\s]+$'), '').trim();
   }
 
   static Color _accent(ColorScheme scheme, NotificationSeverity severity) {
