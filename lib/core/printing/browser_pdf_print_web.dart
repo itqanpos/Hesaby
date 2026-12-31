@@ -16,8 +16,10 @@
 
 import 'dart:async';
 import 'dart:html' as html;
-import 'dart:js_util' as js_util;
 import 'dart:typed_data';
+
+/// معرّف الإطار المخفي اللي بيتطبع منه المستند.
+const String _frameId = 'hesaby-pdf-print-frame';
 
 /// هل المتصفح ده بيعرض PDF جوه الصفحة ويطبع منه؟
 ///
@@ -47,6 +49,7 @@ Future<bool> printPdfInBrowser(Uint8List bytes) async {
   final html.Blob blob = html.Blob(<Object>[bytes], 'application/pdf');
   final String url = html.Url.createObjectUrlFromBlob(blob);
   final html.IFrameElement frame = html.IFrameElement()
+    ..id = _frameId
     ..src = url
     ..style.position = 'fixed'
     ..style.top = '0'
@@ -58,16 +61,16 @@ Future<bool> printPdfInBrowser(Uint8List bytes) async {
 
   frame.onLoad.first.then((_) {
     if (printed.isCompleted) return;
+    // dart:html مابتعرّفش `print` على نافذة الإطار، فبنحقن سكربت صغير
+    // بينده على `contentWindow.print()` — الطباعة بتحصل من مستند الـPDF
+    // نفسه، فمقاس الورق هو مقاس الصفحة (٨٠ مم) ومفيش هيدر ولا فوتر.
     try {
-      final html.WindowBase? view = frame.contentWindow;
-      if (view == null) {
-        printed.complete(false);
-        return;
-      }
-      // dart:html مابتعرّفش `focus`/`print` على الـwindow، فبنناديهم على
-      // الكائن نفسه. `print` على إطار فيه PDF بيطبع المستند بمقاس صفحته.
-      js_util.callMethod<Object?>(view, 'focus', <Object?>[]);
-      js_util.callMethod<Object?>(view, 'print', <Object?>[]);
+      final html.ScriptElement script = html.ScriptElement()
+        ..text = 'var f=document.getElementById("$_frameId");'
+            'if(f&&f.contentWindow){f.contentWindow.focus();'
+            'f.contentWindow.print();}';
+      body.children.add(script);
+      script.remove();
       printed.complete(true);
     } on Object {
       printed.complete(false);

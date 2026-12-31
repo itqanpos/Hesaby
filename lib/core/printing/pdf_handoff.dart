@@ -74,6 +74,7 @@ Future<void> handOffPdf({
   bool blocked = false;
   bool printFailed = false;
   bool printing = false;
+  bool printStarted = false;
   await showDialog<void>(
     context: context,
     builder: (BuildContext dialogContext) => StatefulBuilder(
@@ -109,6 +110,14 @@ Future<void> handOffPdf({
                     'الطباعة المباشرة من المتصفح مش متاحة.',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
+          if (printStarted) ...<Widget>[
+            const SizedBox(height: AppSpacing.s10),
+            Text(
+              'لو نافذة الطباعة ماظهرتش، نزّل الملف واطبعه من جهازك — '
+              'نفس مقاس ٨٠ مم.',
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
           if (printFailed) ...<Widget>[
             const SizedBox(height: AppSpacing.s10),
             Text(
@@ -160,13 +169,10 @@ Future<void> handOffPdf({
                     final bool printed =
                         await browser_print.printPdfInBrowser(bytes);
                     if (!dialogContext.mounted) return;
-                    if (printed) {
-                      Navigator.of(dialogContext).pop();
-                      return;
-                    }
                     setDialogState(() {
                       printing = false;
-                      printFailed = true;
+                      printFailed = !printed;
+                      printStarted = printed;
                     });
                   },
             child: Text(printing ? 'جاري الطباعة…' : 'طباعة الآن'),
