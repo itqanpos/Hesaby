@@ -15,7 +15,11 @@ import '../../features/companies/presentation/providers/subscription_providers.d
 /// It lives in [AppShell], so it appears on every screen, and it is the only
 /// banner: the home page used to draw two more of its own
 /// (`HomeSubscriptionExpiryBanner` and `SubscriptionBanner`), so an expired
-/// account saw two or three stacked bars saying the same thing.
+/// account saw two or three stacked bars saying the same thing. A nested
+/// [AppShell] (an embedded tab inside another page) draws none, so the bar
+/// never appears twice on one screen.
+///
+/// It is one thin line: icon, text, action. Not a block.
 ///
 /// It stays quiet for a healthy subscription and for a platform admin, who
 /// needs to see every screen regardless.
@@ -30,52 +34,49 @@ class CompanyStatusBanner extends ConsumerWidget {
     );
     if (visual.kind == CompanyBannerKind.none) return const SizedBox.shrink();
 
+    // شريط رفيع بسطر واحد: أيقونة + النص + «ترقية/تجديد». البلوك القديم
+    // (عنوان فوقه سطر فرعي في عمود) كان واخد مساحة أكبر من اللازم في كل
+    // شاشة، ومحمد طلب سطر واحد.
     final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s6,
+      ),
       child: Row(
         children: <Widget>[
-          Icon(visual.icon, color: visual.foreground, size: 22),
-          const SizedBox(width: AppSpacing.s10),
+          Icon(visual.icon, color: visual.foreground, size: AppSpacing.s16),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  visual.title,
-                  style: TextStyle(
-                    color: visual.foreground,
-                    fontSize: AppFontSize.f13,
-                    fontWeight: FontWeight.w800,
-                    height: 1.3,
-                  ),
-                ),
-                if (visual.subtitle != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.s2),
-                  Text(
-                    visual.subtitle!,
-                    style: TextStyle(
-                      color: visual.foreground.withValues(alpha: 0.85),
-                      fontSize: AppFontSize.f11,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ],
+            child: Text(
+              visual.subtitle == null
+                  ? visual.title
+                  : '${visual.title} — ${visual.subtitle}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: visual.foreground,
+                fontSize: AppFontSize.f12,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+              ),
             ),
           ),
           if (visual.actionLabel != null) ...<Widget>[
-            const SizedBox(width: AppSpacing.s8),
+            const SizedBox(width: AppSpacing.s6),
             Text(
               visual.actionLabel!,
               style: TextStyle(
                 color: visual.foreground,
                 fontWeight: FontWeight.w800,
-                fontSize: AppFontSize.f12,
+                fontSize: AppFontSize.f11,
               ),
             ),
             const SizedBox(width: AppSpacing.s2),
-            Icon(Icons.chevron_left, color: visual.foreground, size: 18),
+            Icon(
+              Icons.chevron_left,
+              color: visual.foreground,
+              size: AppSpacing.s16,
+            ),
           ],
         ],
       ),
