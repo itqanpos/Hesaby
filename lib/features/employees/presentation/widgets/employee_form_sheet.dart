@@ -57,6 +57,13 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
   DateTime? _hireDate;
   bool _isActive = true;
   bool _isSubmitting = false;
+
+  // ---- حساب الدخول (اختياري، للموظف الجديد بس) ----
+  final TextEditingController _loginCodeController = TextEditingController();
+  final TextEditingController _loginPasswordController = TextEditingController();
+  bool _withLogin = false;
+  bool _obscureLoginPassword = true;
+  String _loginRole = 'cashier';
   EmployeeFailureType? _failure;
   // رسالة السيرفر الحقيقية لما تكون عربية ومفهومة (زي حد الباقة).
   String? _failureDetail;
@@ -92,6 +99,8 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
     _positionController.dispose();
     _baseSalaryController.dispose();
     _notesController.dispose();
+    _loginCodeController.dispose();
+    _loginPasswordController.dispose();
     super.dispose();
   }
 
@@ -155,16 +164,29 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
               isActive: _isActive,
             );
       } else {
-        await ref.read(employeesProvider.notifier).create(
-              fullName: _nameController.text.trim(),
-              baseSalary: salary,
-              phone: _emptyToNull(_phoneController.text),
-              email: _emptyToNull(_emailController.text),
-              nationalId: _emptyToNull(_nationalIdController.text),
-              position: _emptyToNull(_positionController.text),
-              hireDate: _hireDate,
-              notes: _emptyToNull(_notesController.text),
-            );
+        final Employee created =
+            await ref.read(employeesProvider.notifier).create(
+                  fullName: _nameController.text.trim(),
+                  baseSalary: salary,
+                  phone: _emptyToNull(_phoneController.text),
+                  email: _emptyToNull(_emailController.text),
+                  nationalId: _emptyToNull(_nationalIdController.text),
+                  position: _emptyToNull(_positionController.text),
+                  hireDate: _hireDate,
+                  notes: _emptyToNull(_notesController.text),
+                );
+
+        // الموظف اللي من غير حساب دخول بيتسجل في الرواتب والحضور بس. لو
+        // صاحب المحل فعّل الخانة، بنعمل الحساب في نفس الخطوة عشان مايفضلش
+        // في القايمة «مالوش دور — مش عضو في الشركة» ويحتاج خطوة تانية.
+        if (_withLogin) {
+          await ref.read(employeesProvider.notifier).createLogin(
+                employeeId: created.id,
+                loginCode: _loginCodeController.text.trim(),
+                password: _loginPasswordController.text,
+                role: _loginRole,
+              );
+        }
       }
 
       if (!mounted) return;
@@ -400,6 +422,101 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                   ),
                 ],
 
+                // ---- حساب الدخول: اختياري، للموظف الجديد بس ----
+                if (!_isEdit) ...<Widget>[
+                  const SizedBox(height: AppSpacing.s12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _withLogin,
+                    onChanged: _isSubmitting
+                        ? null
+                        : (bool value) => setState(() => _withLogin = value),
+                    title: const Text('يعمل حساب دخول للتطبيق'),
+                    subtitle: const Text(
+                      'من غير حساب دخول، الموظف بيتسجل في الرواتب والحضور بس '
+                      'ومش بيقدر يدخل التطبيق.',
+                    ),
+                  ),
+                  if (_withLogin) ...<Widget>[
+                    TextFormField(
+                      controller: _loginCodeController,
+                      enabled: !_isSubmitting,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'كود الدخول *',
+                        hintText: 'ahmed01',
+                        helperText: '3-30 حرف إنجليزي صغير أو أرقام أو _ أو -',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (String? v) {
+                        final String t = (v ?? '').trim().toLowerCase();
+                        if (t.isEmpty) return 'كود الدخول مطلوب';
+                        if (!RegExp(r'^[a-z0-9_-]{3,30}$').hasMatch(t)) {
+                          return 'الكود 3-30 حرف (a-z، 0-9، _، -)';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                    TextFormField(
+                      controller: _loginPasswordController,
+                      enabled: !_isSubmitting,
+                      obscureText: _obscureLoginPassword,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: 'كلمة مرور الدخول *',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscureLoginPassword =
+                                !_obscureLoginPassword,
+                          ),
+                          icon: Icon(
+                            _obscureLoginPassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          tooltip: _obscureLoginPassword
+                              ? 'إظهار كلمة المرور'
+                              : 'إخفاء كلمة المرور',
+                        ),
+                      ),
+                      validator: (String? v) {
+                        final String t = v ?? '';
+                        if (t.isEmpty) return 'كلمة المرور مطلوبة';
+                        if (t.length < 6) return 'كلمة المرور 6 أحرف على الأقل';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        'دور المستخدم',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s4),
+                    Wrap(
+                      spacing: AppSpacing.s8,
+                      children: <Widget>[
+                        for (final MapEntry<String, String> entry
+                            in _loginRoles.entries)
+                          ChoiceChip(
+                            label: Text(entry.value),
+                            selected: _loginRole == entry.key,
+                            onSelected: _isSubmitting
+                                ? null
+                                : (bool selected) {
+                                    if (!selected) return;
+                                    setState(() => _loginRole = entry.key);
+                                  },
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+
                 if (_failure != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(
@@ -530,3 +647,14 @@ String _failureMessage(EmployeeFailureType type) => switch (type) {
         'تعذّر قراءة البيانات من الخادم.',
       EmployeeFailureType.unknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.',
     };
+
+/// الأدوار اللي ممكن تتاخد من شاشة إضافة الموظف.
+///
+/// «المالك» مش منها: ملكية الشركة مش بتتوهب من هنا، والدالة على السيرفر
+/// (create_employee_user) بترفضها.
+const Map<String, String> _loginRoles = <String, String>{
+  'cashier': 'كاشير',
+  'manager': 'مدير',
+  'admin': 'مدير عام',
+  'inventory_clerk': 'أمين مخزن',
+};
