@@ -143,6 +143,18 @@ class WindowsUpdateController extends AsyncNotifier<UpdateState> {
   ///
   /// بيرجع `true` لو السكربت اشتغل (وبعدها التطبيق بيخرج)، و`false` لو فيه
   /// فشل اتسجّل في الحالة.
+  /// إلغاء التنزيل من المستخدم.
+  ///
+  /// بيوقف العملية المساعدة، وبيرجّع الحالة لشكلها قبل التنزيل — الشاشة
+  /// بترجع تعرض «تحديث الآن» بدل شريط واقف.
+  void cancelInstall() {
+    _service.cancel();
+    final UpdateState current = state.valueOrNull ?? const UpdateState();
+    state = AsyncData<UpdateState>(
+      current.copyWith(installing: false, clearProgress: true),
+    );
+  }
+
   Future<bool> install() async {
     final UpdateState current = state.valueOrNull ?? const UpdateState();
     final AppRelease? release = current.release;

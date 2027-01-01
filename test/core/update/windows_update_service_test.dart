@@ -53,6 +53,7 @@ Map<String, dynamic> _releaseJson({
 }
 
 void main() {
+  _helperTests();
   test('بيقرا رقم البناء الشغال من package_info', () async {
     final WindowsUpdateService service = WindowsUpdateService(
       client: MockClient((http.Request _) async => http.Response('{}', 200)),
@@ -224,5 +225,25 @@ void main() {
     expect(script, contains('/XF *.db *.log'));
     expect(script, contains(r'start "" "%DST%\%EXE%"'));
     expect(script, contains('rmdir /s /q'));
+  });
+}
+
+// ─── التنزيل بعملية مساعدة (curl) ───
+//
+// الاختبارات دي بتتأكد إن الوضع الافتراضي في التطبيق الحقيقي هو العملية
+// المساعدة (اللي بتكمّل بعد ما النافذة تقفل)، وإن الحقن الوهمي بيفضل على
+// مسار HTTP العادي عشان باقي الاختبارات تفضل بلا شبكة.
+
+void _helperTests() {
+  test('التطبيق الحقيقي بينزّل بعملية مساعدة، والحقن الوهمي على HTTP', () {
+    // مفيش عميل محقون = التطبيق الحقيقي.
+    final WindowsUpdateService real = WindowsUpdateService();
+    expect(real.usesHelperProcess, isTrue);
+
+    // عميل محقون = اختبار: نفس مسار HTTP القديم.
+    final WindowsUpdateService test = WindowsUpdateService(
+      client: MockClient((http.Request _) async => http.Response('', 200)),
+    );
+    expect(test.usesHelperProcess, isFalse);
   });
 }

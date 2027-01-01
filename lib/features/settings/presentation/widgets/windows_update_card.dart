@@ -93,11 +93,22 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
           ),
           const SizedBox(height: 8),
           if (update.installing) ...<Widget>[
-            Text(
-              'بيتنزّل التحديث… التطبيق هيفتح تاني لوحده لما يخلص.',
-              style: theme.textTheme.bodySmall,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'بيتنزّل التحديث… بيكمّل لو قفلت النافذة.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      ref.read(windowsUpdateProvider.notifier).cancelInstall(),
+                  child: const Text('إلغاء'),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(

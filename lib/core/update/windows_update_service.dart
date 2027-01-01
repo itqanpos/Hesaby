@@ -76,7 +76,9 @@ class WindowsUpdateService {
     http.Client? client,
     Uri? releaseApi,
     Future<PackageInfo> Function()? packageInfo,
-  })  : _client = client ?? http.Client(),
+    bool? useHelperProcess,
+  })  : _useHelperProcess = useHelperProcess ?? (client == null),
+        _client = client ?? http.Client(),
         _releaseApi = releaseApi ?? Uri.parse(defaultReleaseApi),
         _packageInfo = packageInfo ?? PackageInfo.fromPlatform;
 
@@ -93,6 +95,22 @@ class WindowsUpdateService {
   final http.Client _client;
   final Uri _releaseApi;
   final Future<PackageInfo> Function() _packageInfo;
+
+  /// هل التنزيل يتم في عملية مساعدة (curl.exe) بدل نفس العملية؟
+  ///
+  /// الافتراضي: أيوه في التطبيق الحقيقي، ولأ في الاختبارات اللي بتحقن عميل
+  /// HTTP وهمي. الفرق مهم: عملية مساعدة مستقلة بتكمّل لو المستخدم قفل
+  /// النافذة، والتنزيل في نفس العملية بيقف معاها.
+  final bool _useHelperProcess;
+
+  /// هل التنزيل بيتم في عملية مساعدة؟ (للعرض في الاختبارات والتشخيص.)
+  bool get usesHelperProcess => _useHelperProcess;
+
+  /// عملية التنزيل الحالية — بنقتلها للإلغاء.
+  Process? _helper;
+
+  /// ملف التنزيل الحالي — بيتحذف لو المستخدم ألغى.
+  File? _currentZip;
 
   /// رقم بناء النسخة الشغالة دلوقتي.
   Future<int> currentBuild() async {
@@ -231,33 +249,37 @@ class WindowsUpdateService {
     final File zipFile =
         File('${root.path}${Platform.pathSeparator}$_zipAssetName');
 
-    try {
-      final http.StreamedResponse response =
-          await _client.send(http.Request('GET', Uri.parse(release.zipUrl)))
-              .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) {
-        throw WindowsUpdateException(
-          WindowsUpdateFailure.download,
-          'HTTP ${response.statusCode}',
-        );
-      }
-      final int total = response.contentLength ?? release.zipSize ?? 0;
-      final IOSink sink = zipFile.openWrite();
-      int received = 0;
+    if (_useHelperProcess) {
+      await _downloadWithHelper(release, zipFile, total: release.zipSize ?? 0, onProgress: onProgress);
+    } else {
       try {
-        await for (final List<int> chunk in response.stream) {
-          sink.add(chunk);
-          received += chunk.length;
-          onProgress?.call(UpdateDownloadProgress(received, total));
+        final http.StreamedResponse response =
+            await _client.send(http.Request('GET', Uri.parse(release.zipUrl)))
+                .timeout(const Duration(seconds: 30));
+        if (response.statusCode != 200) {
+          throw WindowsUpdateException(
+            WindowsUpdateFailure.download,
+            'HTTP ${response.statusCode}',
+          );
         }
-      } finally {
-        await sink.flush();
-        await sink.close();
+        final int total = response.contentLength ?? release.zipSize ?? 0;
+        final IOSink sink = zipFile.openWrite();
+        int received = 0;
+        try {
+          await for (final List<int> chunk in response.stream) {
+            sink.add(chunk);
+            received += chunk.length;
+            onProgress?.call(UpdateDownloadProgress(received, total));
+          }
+        } finally {
+          await sink.flush();
+          await sink.close();
+        }
+      } on WindowsUpdateException {
+        rethrow;
+      } on Object catch (error) {
+        throw WindowsUpdateException(WindowsUpdateFailure.download, '$error');
       }
-    } on WindowsUpdateException {
-      rethrow;
-    } on Object catch (error) {
-      throw WindowsUpdateException(WindowsUpdateFailure.download, '$error');
     }
 
     if (release.sha256 != null) {
@@ -270,6 +292,93 @@ class WindowsUpdateService {
       }
     }
     return zipFile;
+  }
+
+  /// تنزيل في عملية مساعدة مستقلة (`curl.exe`).
+  ///
+  /// ليه عملية مساعدة؟ لأن ويندوز بيقتل التنزيل اللي في نفس العملية أول ما
+  /// المستخدم يقفل النافذة. العملية المساعدة بتفضل شغالة، والتطبيق بيراقب
+  /// حجم الملف على القرص — فشريط التقدم شغال وهو مفتوح، والتنزيل بيكمّل
+  /// وهو مقفول. ولو المستخدم فتح التطبيق تاني والملف ناقص، بنكمّل من حيث
+  /// وقف (`curl -C -`) بدل ما نبدأ من الأول.
+  Future<void> _downloadWithHelper(
+    AppRelease release,
+    File zipFile, {
+    required int total,
+    void Function(UpdateDownloadProgress progress)? onProgress,
+  }) async {
+    _currentZip = zipFile;
+    final bool resume = zipFile.existsSync() && zipFile.lengthSync() > 0;
+
+    final Process helper;
+    try {
+      helper = await Process.start(
+        'curl.exe',
+        <String>[
+          '--location',
+          '--fail',
+          '--silent',
+          '--show-error',
+          if (resume) ...<String>['--continue-at', '-'],
+          '--output',
+          zipFile.path,
+          release.zipUrl,
+        ],
+        runInShell: false,
+      );
+    } on Object catch (error) {
+      throw WindowsUpdateException(WindowsUpdateFailure.download, '$error');
+    }
+    _helper = helper;
+
+    // قراءة الحجم من القرص هي مصدر التقدم: مستقلة عن العملية، وبتفضل صح
+    // لو التطبيق اتقفل واتفتح تاني.
+    final Timer poll = Timer.periodic(const Duration(milliseconds: 400), (_) {
+      if (!zipFile.existsSync()) return;
+      onProgress?.call(
+        UpdateDownloadProgress(zipFile.lengthSync(), total),
+      );
+    });
+
+    try {
+      final int code = await helper.exitCode;
+      if (_cancelled) {
+        throw const WindowsUpdateException(WindowsUpdateFailure.download, 'cancelled');
+      }
+      if (code != 0) {
+        throw WindowsUpdateException(
+          WindowsUpdateFailure.download,
+          'curl exit $code',
+        );
+      }
+    } finally {
+      poll.cancel();
+      _helper = null;
+    }
+
+    if (zipFile.existsSync()) {
+      onProgress?.call(UpdateDownloadProgress(zipFile.lengthSync(), total));
+    }
+  }
+
+  /// إلغاء من المستخدم: بيوقف العملية المساعدة والملف الناقص بيتشال.
+  bool _cancelled = false;
+
+  void cancel() {
+    _cancelled = true;
+    _helper?.kill();
+    _helper = null;
+    // الملف الناقص بيتشال: إلغاء المستخدم معناه «مش عايز التحديث»، مش
+    // «كمّل من هنا بعدين».
+    final File? partial = _currentZip;
+    _currentZip = null;
+    if (partial != null && partial.existsSync()) {
+      try {
+        partial.deleteSync();
+      } on Object {
+        // ملف مقفول لسه بيتقفل من العملية: مش هيوقف الإلغاء.
+      }
+    }
   }
 
   /// فك الضغط في مجلد مؤقت جنب الـzip.
