@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
+import '../../features/sales/domain/sale_return_payload.dart';
 import '../utils/logger.dart';
 import 'operation_queue.dart';
 import 'operation_queue_providers.dart';
@@ -139,6 +140,65 @@ abstract final class OfflineWriter {
           'shift_id': shiftId,
       },
     );
+  }
+
+  /// مرتجع بيع على الجهاز. الحمولة هي نفس حقول
+  /// `create_sale_return_draft` الحيّة + `client_uuid` (من الطابور).
+  static Future<String?> enqueueSaleReturnFromRef(
+    Ref ref, {
+    required String branchId,
+    required String? saleId,
+    String? customerId,
+    required DateTime returnDate,
+    required List<Map<String, Object?>> items,
+    String refundMethod = 'credit_note',
+    String? notes,
+    String? clientUuid,
+  }) async {
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) return null;
+
+    final OperationQueue queue;
+    try {
+      queue = await ref.read(operationQueueProvider.future);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'OfflineWriter: failed to resolve the operation queue.',
+        error,
+        stackTrace,
+      );
+      return null;
+    }
+
+    final String uuid = clientUuid ?? newClientUuid();
+    try {
+      await queue.enqueue(
+        PendingOperation(
+          clientUuid: uuid,
+          type: PendingOperationType.saleReturn,
+          companyId: companyId,
+          payload: saleReturnPayload(
+            branchId: branchId,
+            saleId: saleId,
+            customerId: customerId,
+            returnDate: returnDate,
+            items: items,
+            refundMethod: refundMethod,
+            notes: notes,
+          ),
+          createdAt: DateTime.now(),
+        ),
+      );
+      return uuid;
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'OfflineWriter: enqueue sale return failed.',
+        error,
+        stackTrace,
+      );
+      return null;
+    }
   }
 
   /// عميل جديد اتسجل على الجهاز. بيرجع معرّفه (نفس `clientUuid`) اللي

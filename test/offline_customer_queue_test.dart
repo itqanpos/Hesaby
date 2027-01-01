@@ -45,6 +45,7 @@ void main() {
         PendingOperationType.customerPayment,
         PendingOperationType.supplierPayment,
         PendingOperationType.expense,
+        PendingOperationType.saleReturn,
       ]) {
         final PendingOperation op = PendingOperation(
           clientUuid: 'u-${type.name}',

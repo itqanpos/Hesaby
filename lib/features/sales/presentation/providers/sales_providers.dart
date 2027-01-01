@@ -15,6 +15,8 @@ import '../../../../core/network/operation_queue_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
+import '../../domain/sale_return_payload.dart';
+import '../../../../core/network/pending_operation.dart';
 import '../../../../core/time/app_clock.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -894,20 +896,121 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
       String refundMethod = 'credit_note',
       String? notes}) async {
     final String companyId = _requireCurrentCompanyId();
-    final SaleReturn created =
-        await ref.read(returnsRepositoryProvider).createReturn(
-              companyId: companyId,
-              branchId: branchId,
-              saleId: saleId,
-              customerId: customerId,
-              returnDate: returnDate,
-              items: items,
-              refundMethod: refundMethod,
-              notes: notes,
-            );
-    ref.invalidate(saleReturnsProvider(saleId));
-    await PostCommit.run('تحديث قايمة المرتجعات', _reload);
-    return created;
+
+    // أوفلاين: المرتجع بيتحفظ على الجهاز بمفتاحه، والدالة على السيرفر
+    // بتنشئ المسودة وتأكدها في معاملة واحدة عند المزامنة.
+    if (!ref.read(isOnlineProvider)) {
+      return _createReturnOffline(
+        companyId: companyId,
+        branchId: branchId,
+        saleId: saleId,
+        customerId: customerId,
+        returnDate: returnDate,
+        items: items,
+        refundMethod: refundMethod,
+        notes: notes,
+      );
+    }
+
+    try {
+      final SaleReturn created =
+          await ref.read(returnsRepositoryProvider).createReturn(
+                companyId: companyId,
+                branchId: branchId,
+                saleId: saleId,
+                customerId: customerId,
+                returnDate: returnDate,
+                items: items,
+                refundMethod: refundMethod,
+                notes: notes,
+              );
+      ref.invalidate(saleReturnsProvider(saleId));
+      await PostCommit.run('تحديث قايمة المرتجعات', _reload);
+      return created;
+    } on ReturnException catch (error) {
+      // الشبكة قطعت في نص المرتجع: بنكمّل على الطابور بدل ما نضيّع المرتجع.
+      if (error.type == ReturnFailureType.network) {
+        return _createReturnOffline(
+          companyId: companyId,
+          branchId: branchId,
+          saleId: saleId,
+          customerId: customerId,
+          returnDate: returnDate,
+          items: items,
+          refundMethod: refundMethod,
+          notes: notes,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// المرتجعات اللي اتعملت على الجهاز في الجلسة دي، عشان التأكيد اللي بعدها
+  /// ما يروحش للسيرفر (الدالة على السيرفر بتنشئ المسودة وتأكدها مع بعض).
+  /// في الذاكرة مش في الطابور: القراءة من الطابور بتحتاج SharedPreferences
+  /// وبتعلّق الشاشة لو لسه ما اتحمّلش.
+  final Map<String, SaleReturn> _offlineReturns = <String, SaleReturn>{};
+
+  /// مرتجع على الجهاز: بيتحفظ في الطابور ويرجّع كائن محلي عشان الشاشة تكمّل.
+  Future<SaleReturn> _createReturnOffline({
+    required String companyId,
+    required String branchId,
+    required String saleId,
+    String? customerId,
+    required DateTime returnDate,
+    required List<SaleReturnItemDraft> items,
+    required String refundMethod,
+    String? notes,
+  }) async {
+    final String? id = await OfflineWriter.enqueueSaleReturnFromRef(
+      ref,
+      branchId: branchId,
+      saleId: saleId,
+      customerId: customerId,
+      returnDate: returnDate,
+      refundMethod: refundMethod,
+      notes: notes,
+      items: <Map<String, Object?>>[
+        for (final SaleReturnItemDraft item in items)
+          saleReturnItemPayload(
+            saleItemId: item.saleItemId,
+            productId: item.productId,
+            unitId: item.unitId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            notes: item.notes,
+          ),
+      ],
+    );
+    if (id == null) {
+      throw const ReturnException(type: ReturnFailureType.unknown);
+    }
+
+    final double subtotal = items.fold<double>(
+      0,
+      (double sum, SaleReturnItemDraft item) =>
+          sum + item.quantity * item.unitPrice,
+    );
+    final DateTime now = AppClock.now();
+    final SaleReturn local = SaleReturn(
+      id: id,
+      companyId: companyId,
+      branchId: branchId,
+      saleId: saleId,
+      customerId: customerId,
+      returnDate: returnDate,
+      status: 'pending_sync',
+      subtotal: subtotal,
+      discount: 0,
+      taxAmount: 0,
+      total: subtotal,
+      refundMethod: refundMethod,
+      notes: notes,
+      createdAt: now,
+      updatedAt: now,
+    );
+    _offlineReturns[id] = local;
+    return local;
   }
 
   Future<SaleReturn> updateDraft(
@@ -940,6 +1043,14 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
 
   Future<SaleReturn> confirmReturn(
       {required String returnId, required String saleId}) async {
+    // مرتجع على الجهاز: التأكيد جزء من مسار المزامنة (دالة واحدة بتنشئ
+    // المسودة وتأكدها)، فمفيش نداء سيرفر هنا.
+    final SaleReturn? local = _offlineReturns.remove(returnId);
+    if (local != null) {
+      ref.invalidate(saleReturnsProvider(saleId));
+      return local;
+    }
+
     final SaleReturn confirmed =
         await ref.read(returnsRepositoryProvider).confirmReturn(returnId);
     ref.invalidate(returnItemsProvider(returnId));

@@ -508,6 +508,8 @@ class _StatusChip extends StatelessWidget {
       return (Icons.receipt_long_outlined, 'مصروف');
     case PendingOperationType.customer:
       return (Icons.person_add_alt_outlined, 'عميل جديد');
+    case PendingOperationType.saleReturn:
+      return (Icons.assignment_return_outlined, 'مرتجع بيع');
   }
 }
 

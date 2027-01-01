@@ -62,6 +62,8 @@ class SupabaseOperationSender implements PendingOperationSender {
         await _sendExpense(operation);
       case PendingOperationType.customer:
         await _sendCustomer(operation);
+      case PendingOperationType.saleReturn:
+        await _sendSaleReturn(operation);
     }
   }
 
@@ -110,6 +112,23 @@ class SupabaseOperationSender implements PendingOperationSender {
     // }
     await _callRpc(
       name: 'create_offline_customer_payment',
+      body: <String, Object?>{
+        'p_company_id': op.companyId,
+        'p_client_uuid': op.clientUuid,
+        'p_payload': op.payload,
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sale return
+  // ---------------------------------------------------------------------------
+
+  /// مرتجع: دالة واحدة بتنشئ المسودة وتأكدها في نفس المعاملة، ومنع التكرار
+  /// بـ`p_client_uuid` (فهرس فريد على `sale_returns`).
+  Future<void> _sendSaleReturn(PendingOperation op) async {
+    await _callRpc(
+      name: 'create_offline_sale_return',
       body: <String, Object?>{
         'p_company_id': op.companyId,
         'p_client_uuid': op.clientUuid,
