@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/product_unit.dart';

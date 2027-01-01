@@ -12,8 +12,6 @@
 // الطابور. العمليات القديمة اللي اتحفظت قبل ما الحقل ده يتضاف بترجع لـ
 // `quantity` (معامل ١) — تقدير متحفظ مش تقدير خطأ.
 
-import 'package:flutter/foundation.dart';
-
 import '../../../core/network/pending_operation.dart';
 import 'pos_available_label.dart';
 
@@ -100,7 +98,9 @@ String _qty(double value) {
   return value.toStringAsFixed(2);
 }
 
-/// للاختبارات وللعرض: كمية أساسية من سطر سلة.
-@visibleForTesting
+/// الكمية بالوحدة الأساسية من سطر سلة: كمية السطر × معامل التحويل.
+///
+/// المعامل الصفر أو السالب بيتعامل كـ1: سطر مش متعرّف وحدته أحسن ما يتحول
+/// لصفر ويحجزش حاجة (الحجز بيبقى ناقص، والحارس على السيرفر بيمسك الباقي).
 double baseQuantityOf({required double quantity, required double factor}) =>
     quantity * (factor <= 0 ? 1 : factor);
