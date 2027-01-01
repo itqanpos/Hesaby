@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -38,6 +40,9 @@ class _CustomerAssignmentPageState
     extends ConsumerState<CustomerAssignmentPage> {
   final TextEditingController _search = TextEditingController();
   final Set<String> _selected = <String>{};
+
+  /// العميل اللي لوحة التفاصيل بتعرضه على الديسكتوب.
+  String? _focusedId;
   String _query = '';
   String? _filterRepId;
   bool _unassignedOnly = false;
@@ -88,6 +93,10 @@ class _CustomerAssignmentPageState
 
           final List<Customer> visible =
               _visible(customers, byCustomer, _query);
+
+          if (isDeskLayout(context)) {
+            return _desktopBody(visible, byCustomer);
+          }
 
           return Column(
             children: <Widget>[
@@ -206,6 +215,405 @@ class _CustomerAssignmentPageState
             ],
           );
         },
+      ),
+    );
+  }
+
+  // ═══════════════════════════ ديسكتوب ═══════════════════════════
+
+  /// توزيع العملاء على الديسكتوب: جدول العملاء + لوحة تفاصيل جنبه،
+  /// بدل قايمة كروت بعرض الشاشة كلها.
+  Widget _desktopBody(
+    List<Customer> visible,
+    Map<String, List<CustomerRepLink>> byCustomer,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final String? focusedId = _focusedId != null &&
+            visible.any((Customer c) => c.id == _focusedId)
+        ? _focusedId
+        : (visible.isEmpty ? null : visible.first.id);
+    Customer? focused;
+    for (final Customer c in visible) {
+      if (c.id == focusedId) {
+        focused = c;
+        break;
+      }
+    }
+    final List<CustomerRepLink> focusedReps = focused == null
+        ? const <CustomerRepLink>[]
+        : (byCustomer[focused.id] ?? const <CustomerRepLink>[]);
+
+    return Padding(
+      padding: const EdgeInsets.all(Desk.pagePadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              SizedBox(
+                width: Desk.colValue * 2.6,
+                child: DesktopSearchBox(
+                  controller: _search,
+                  hint: 'ابحث باسم العميل أو الهاتف',
+                  onChanged: (String value) => setState(() => _query = value),
+                ),
+              ),
+              const SizedBox(width: Desk.gap),
+              SizedBox(
+                width: Desk.colValue * 3.2,
+                child: _FilterBar(
+                  selectedRepId: _filterRepId,
+                  unassignedOnly: _unassignedOnly,
+                  onPick: (String? repId, bool unassigned) => setState(() {
+                    _filterRepId = repId;
+                    _unassignedOnly = unassigned;
+                  }),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${AppFormatters.integer(_selected.length)} محدد',
+                style: deskText(
+                  size: Desk.fontSize,
+                  weight: FontWeight.w700,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: Desk.gap),
+              DeskActionButton(
+                label: 'تحديد الكل',
+                icon: Icons.checklist,
+                onPressed: () => setState(() {
+                  if (_selected.length == visible.length) {
+                    _selected.clear();
+                  } else {
+                    _selected
+                      ..clear()
+                      ..addAll(visible.map((Customer c) => c.id));
+                  }
+                }),
+              ),
+              const SizedBox(width: Desk.gap),
+              DeskActionButton(
+                label: 'فك التوزيع',
+                icon: Icons.link_off,
+                onPressed: _selected.isEmpty ? null : _unassign,
+              ),
+              const SizedBox(width: Desk.gap),
+              DeskPrimaryButton(
+                label: 'توزيع على مندوب',
+                icon: Icons.person_add_alt,
+                onPressed: _selected.isEmpty ? null : _openAssignSheet,
+              ),
+            ],
+          ),
+          const SizedBox(height: Desk.gap),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(child: _customersTable(visible, byCustomer)),
+                const SizedBox(width: Desk.gap),
+                SizedBox(
+                  width: Desk.colValue * 3.4,
+                  child: _customerDetails(focused, focusedReps),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _customersTable(
+    List<Customer> visible,
+    Map<String, List<CustomerRepLink>> byCustomer,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    const TextStyle head = TextStyle(fontSize: AppFontSize.f11_5);
+
+    return Container(
+      decoration: deskPanelDecoration(context),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: Desk.headerHeight,
+            padding: const EdgeInsets.symmetric(horizontal: Desk.cellPadding),
+            color: scheme.surfaceContainerHighest,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'العميل',
+                    style: head.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'الهاتف',
+                    style: head.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'المندوبين',
+                    style: head.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'الرصيد',
+                    textAlign: TextAlign.end,
+                    style: head.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: visible.isEmpty
+                ? Center(
+                    child: Text(
+                      'مفيش عملاء مطابقين للفلتر ده.',
+                      style: deskText(
+                        size: Desk.fontSize,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemCount: visible.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final Customer customer = visible[index];
+                      final List<CustomerRepLink> reps =
+                          byCustomer[customer.id] ?? const <CustomerRepLink>[];
+                      final bool selected = _selected.contains(customer.id);
+                      final bool focused = customer.id == _focusedId;
+                      return InkWell(
+                        onTap: () => setState(() => _focusedId = customer.id),
+                        child: Container(
+                          height: Desk.rowHeight + Desk.gap,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Desk.cellPadding,
+                          ),
+                          decoration: BoxDecoration(
+                            color: focused
+                                ? scheme.primary.withValues(alpha: 0.06)
+                                : null,
+                            border: Border(
+                              bottom: BorderSide(
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Checkbox(
+                                value: selected,
+                                visualDensity: VisualDensity.compact,
+                                onChanged: (_) => setState(() {
+                                  if (!_selected.remove(customer.id)) {
+                                    _selected.add(customer.id);
+                                  }
+                                }),
+                              ),
+                              Expanded(
+                                flex: 4,
+                                child: Text(
+                                  customer.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: deskText(
+                                    size: Desk.fontSize,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Text(
+                                  customer.phone ?? '—',
+                                  style: deskText(
+                                    size: Desk.fontSize,
+                                    tabular: true,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Text(
+                                  reps.isEmpty
+                                      ? 'مش موزع'
+                                      : reps
+                                          .map((CustomerRepLink l) =>
+                                              l.salesRepName)
+                                          .join(' · '),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: deskText(
+                                    size: Desk.smallFontSize,
+                                    color: reps.isEmpty
+                                        ? scheme.onSurfaceVariant
+                                        : scheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  AppFormatters.money(customer.balance),
+                                  textAlign: TextAlign.end,
+                                  style: deskText(
+                                    size: Desk.fontSize,
+                                    tabular: true,
+                                    weight: FontWeight.w700,
+                                    color: customer.balance > 0.005
+                                        ? DeskColors.warning
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _customerDetails(Customer? customer, List<CustomerRepLink> reps) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    if (customer == null) {
+      return Container(
+        decoration: deskPanelDecoration(context),
+        alignment: Alignment.center,
+        child: Text(
+          'اختار عميل من الجدول',
+          style: deskText(size: Desk.fontSize, color: scheme.onSurfaceVariant),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: deskPanelDecoration(context),
+      padding: const EdgeInsets.all(Desk.pagePadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            customer.name,
+            style: deskText(size: Desk.titleFontSize, weight: FontWeight.w800),
+          ),
+          const SizedBox(height: Desk.hairGap),
+          Text(
+            customer.phone ?? '—',
+            style: deskText(
+              size: Desk.smallFontSize,
+              tabular: true,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: Desk.gap),
+          Row(
+            children: <Widget>[
+              Text(
+                'الرصيد',
+                style: deskText(
+                  size: Desk.fontSize,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                AppFormatters.money(customer.balance),
+                style: deskText(
+                  size: Desk.fontSize,
+                  weight: FontWeight.w800,
+                  tabular: true,
+                  color: customer.balance > 0.005
+                      ? DeskColors.warning
+                      : scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Desk.gap),
+          Divider(height: 1, color: scheme.outlineVariant),
+          const SizedBox(height: Desk.gap),
+          Text(
+            reps.isEmpty ? 'مش موزع على مندوب' : 'موزّع على',
+            style: deskText(
+              size: Desk.smallFontSize,
+              weight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: Desk.gap),
+          for (final CustomerRepLink link in reps)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Desk.hairGap + Desk.hairGap),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.person_outline,
+                    size: Desk.iconSizeSmall,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: Desk.hairGap + Desk.hairGap),
+                  Expanded(
+                    child: Text(
+                      link.salesRepName,
+                      style: deskText(size: Desk.fontSize),
+                    ),
+                  ),
+                  if (link.visitWeekday != null)
+                    DeskBadge(
+                      label: 'زيارة أسبوعية',
+                      foreground: scheme.primary,
+                      background: scheme.primary.withValues(alpha: 0.08),
+                    ),
+                ],
+              ),
+            ),
+          const Spacer(),
+          DeskPrimaryButton(
+            label: 'توزيع العميل على مندوب',
+            icon: Icons.person_add_alt,
+            onPressed: () {
+              if (!_selected.contains(customer.id)) {
+                setState(() => _selected.add(customer.id));
+              }
+              _openAssignSheet();
+            },
+          ),
+        ],
       ),
     );
   }

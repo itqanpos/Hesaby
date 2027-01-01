@@ -10,6 +10,8 @@ import 'package:hesabi/features/accounting/domain/entities/gl_account.dart';
 import 'package:hesabi/features/accounting/presentation/pages/opening_balances_page.dart';
 import 'package:hesabi/features/accounting/presentation/providers/accounting_providers.dart';
 
+import 'package:hesabi/core/time/app_clock.dart';
+
 import 'golden_harness.dart';
 
 GlAccount _acc(
@@ -46,6 +48,12 @@ Future<void> _open(WidgetTester tester) => pumpGolden(
 
 void main() {
   setUpAll(loadGoldenFonts);
+
+  // الساعة مثبّتة: اللقطات متولّدة على ٢٠٢٦-٠١-٠١، والفترة الافتراضية
+  // في الشاشة بتتحسب من «النهارده» — من غير التثبيت الاختبار بيفشل أول
+  // ما السنة تتغيّر.
+  setUp(() => AppClock.freeze(DateTime(2026, 1, 1)));
+  tearDown(AppClock.reset);
 
   testWidgets('الأرصدة الافتتاحية — فاضية 390', (WidgetTester tester) async {
     await _open(tester);

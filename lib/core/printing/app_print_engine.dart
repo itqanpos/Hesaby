@@ -2,7 +2,9 @@
 
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/pos/data/services/pdf_receipt_builder.dart';
@@ -25,9 +27,33 @@ class AppPrintEngine {
     Uint8List? logoBytes,
     required PrintStyleSettings style,
     bool pulseDrawer = false,
+    BuildContext? context,
   }) async {
     try {
-      // ٠️⃣ على ويندوز: لو المستخدم مختار طابعة متسطبة، بنطبع بالدرايفر
+      // ٠️⃣ الويب: مفيش طابعة ESC/POS ولا درايفر ويندوز. المستند اللي بيتسلّم
+      // هو ورقة ٨٠ مم بنفس قالب نقطة البيع — المتصفح يطبعها أو ينزّلها.
+      // قبل كده كان المسار بيرجع false، فاللي بيطبع على الويب ماكانش بيلاقي
+      // غير خيار A4.
+      if (kIsWeb) {
+        final Uint8List pdf = await PdfReceiptBuilder.build(
+          receipt: receipt,
+          size: ReceiptPaperSize.mm80,
+          style: style,
+          logoBytes: logoBytes,
+        );
+        await handOffPdf(
+          bytes: pdf,
+          filename:
+              'receipt-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
+          // الـbuild فوق بقت async، فبنعيد التأكد إن الشاشة لسه موجودة.
+          context: context != null && context.mounted ? context : null,
+          kind: PdfHandoffKind.invoice,
+          paperWidthMm: 80,
+        );
+        return true;
+      }
+
+      // ١️⃣ على ويندوز: لو المستخدم مختار طابعة متسطبة، بنطبع بالدرايفر
       // (spooler) بدل ESC/POS خام — أي طابعة ٨٠ مم تطبع من غير WinUSB.
       // لو مفيش اختيار أو الطابعة اتشالت، بنكمل على المسار الخام زي الأول.
       if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -90,6 +116,7 @@ class AppPrintEngine {
     required Receipt receipt,
     Uint8List? logoBytes,
     required PrintStyleSettings style,
+    BuildContext? context,
   }) async {
     try {
       final bytes = await PdfReceiptBuilder.build(
@@ -102,6 +129,7 @@ class AppPrintEngine {
       await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
+        context: context != null && context.mounted ? context : null,
         kind: PdfHandoffKind.invoice,
       );
       return true;
@@ -116,6 +144,7 @@ class AppPrintEngine {
     required Receipt receipt,
     Uint8List? logoBytes,
     required PrintStyleSettings style,
+    BuildContext? context,
   }) async {
     try {
       final bytes = await PdfReceiptBuilder.build(
@@ -128,6 +157,7 @@ class AppPrintEngine {
       await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
+        context: context != null && context.mounted ? context : null,
         kind: PdfHandoffKind.invoice,
       );
       return true;
@@ -144,11 +174,13 @@ class AppPrintEngine {
   Future<bool> printRawPdf({
     required Uint8List bytes,
     required String filename,
+    BuildContext? context,
   }) async {
     try {
       await handOffPdf(
         bytes: bytes,
         filename: filename,
+        context: context,
       );
       return true;
     } catch (e, s) {

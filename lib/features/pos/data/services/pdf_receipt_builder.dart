@@ -15,7 +15,21 @@ import '../../domain/services/receipt_number_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/theme/app_colors.dart';
 
-enum ReceiptPaperSize { mm58, mm80, a4 }
+enum ReceiptPaperSize {
+  mm58,
+  mm80,
+  a4;
+
+  /// عرض ورق الرول بالمليمتر، و`null` للورق الكامل (A4).
+  ///
+  /// المتصفح بيطبع مستند الـPDF بمقاس صفحته، فالرقم ده هو اللي بيخلي
+  /// الإيصال يطلع ٨٠ مم مش A4.
+  double? get rollWidthMm => switch (this) {
+        ReceiptPaperSize.mm58 => 58,
+        ReceiptPaperSize.mm80 => 80,
+        ReceiptPaperSize.a4 => null,
+      };
+}
 
 abstract final class PdfReceiptBuilder {
   /// ارتفاع ورق الرول: بيتبع المحتوى مش صفحة ثابتة.
@@ -416,7 +430,11 @@ abstract final class PdfReceiptBuilder {
 
     // سطر قفل الجدول: المجموع الفرعي ومجموع الكمية في سطر واحد (طلب
     // محمد)، والخصم والضريبة بقوا في صندوق الإجماليات تحته.
-    rows.add(pw.TableRow(
+    //
+    // السطر بيظهر بس لما المجموع الفرعي يختلف عن الإجمالي (خصم/ضريبة):
+    // فاتورة عادية كان بيطلع فيها «المجموع الفرعي 55» و«إجمالي الفاتورة 55»
+    // سطرين بنفس الرقم، والشاشة بتعرض واحد — فالاتنين بقوا واحد.
+    if (hasArithmeticTotals(receipt)) rows.add(pw.TableRow(
       decoration: PdfSharedTable.totalsDecoration,
       children: <pw.Widget>[
         _cell(_money(receipt.subtotal, receipt),
@@ -504,8 +522,12 @@ abstract final class PdfReceiptBuilder {
         ));
       }
       children.add(_pdfDivider(s));
+      // نفس عنوان سطر الإجمالي في الحالتين: «إجمالي الفاتورة».
+      // كان «الإجمالي» هنا و«إجمالي الفاتورة» في إيصال الطابعة الحرارية
+      // والشاشة، فصفحة الـPDF اللي بتنزل من الويب بتختلف في الاسم عن
+      // المعاينة اللي الكاشير شافها.
       children.add(_pdfRow(
-        L10n.current.total,
+        L10n.current.invoiceTotal,
         _money(receipt.total, receipt),
         s,
         style,

@@ -285,6 +285,9 @@ class _PurchaseBottomPanelState
               AppFormatters.money(cart.total),
               emphasized: true,
             ),
+            // المتبقي بعد الدفع: بيتحدّث مع كل تغيير في «المبلغ المدفوع»،
+            // ولو المدفوع زاد عن الإجمالي بيقول «زيادة» بالرقم.
+            ..._remainingRows(theme, cart),
             const SizedBox(height: AppSpacing.s10),
 
             // ---- Save actions ----
@@ -317,11 +320,37 @@ class _PurchaseBottomPanelState
     );
   }
 
+  /// سطر «المتبقي بعد الدفع» (أو «زيادة» لو المدفوع أكبر من الإجمالي).
+  List<Widget> _remainingRows(ThemeData theme, PurchaseCart cart) {
+    final double diff = cart.total - cart.paidAmount;
+    if (diff < -0.005) {
+      return <Widget>[
+        _row(
+          theme,
+          'زيادة عن الإجمالي',
+          AppFormatters.money(-diff),
+          color: AppColors.success,
+        ),
+      ];
+    }
+    return <Widget>[
+      _row(
+        theme,
+        'المتبقي بعد الدفع',
+        AppFormatters.money(diff),
+        color: diff > 0.005
+            ? AppColors.warning
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+    ];
+  }
+
   Widget _row(
     ThemeData theme,
     String label,
     String value, {
     bool emphasized = false,
+    Color? color,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
@@ -345,7 +374,7 @@ class _PurchaseBottomPanelState
                     : theme.textTheme.bodyMedium)
                 ?.copyWith(
               fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
-              color: emphasized ? theme.colorScheme.primary : null,
+              color: color ?? (emphasized ? theme.colorScheme.primary : null),
             ),
           ),
         ],

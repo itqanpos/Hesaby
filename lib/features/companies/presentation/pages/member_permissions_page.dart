@@ -116,6 +116,32 @@ class _MemberPermissionsPageState
     }
   }
 
+  /// يعيّن كلمة مرور جديدة للعضو (مالك/أدمن — الشرط النهائي على السيرفر).
+  Future<void> _setPassword(CompanyMember member) async {
+    final String? password = await showDialog<String>(
+      context: context,
+      builder: (BuildContext _) => _SetPasswordDialog(
+        memberName: member.displayName ?? member.email ?? 'العضو',
+      ),
+    );
+    if (password == null || !mounted) return;
+
+    try {
+      await ref.read(membersProvider.notifier).setMemberPassword(
+            memberId: member.id,
+            password: password,
+          );
+      if (!mounted) return;
+      showAppMessage(context, 'تم تعيين كلمة المرور.');
+    } on MemberException catch (error) {
+      if (!mounted) return;
+      showAppError(context, _errorMessage(error));
+    } on Object {
+      if (!mounted) return;
+      showAppError(context, 'تعذّر تعيين كلمة المرور. حاول مرة أخرى.');
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------------
@@ -235,6 +261,11 @@ class _MemberPermissionsPageState
                 const SizedBox(height: AppSpacing.s12),
                 _MemberHeaderCard(member: member),
                 const SizedBox(height: AppSpacing.s12),
+                _PasswordCard(
+                  member: member,
+                  onSetPassword: () => _setPassword(member),
+                ),
+                const SizedBox(height: AppSpacing.s12),
                 _NoticeCard(),
                 const SizedBox(height: AppSpacing.s16),
                 LayoutBuilder(
@@ -272,6 +303,11 @@ class _MemberPermissionsPageState
             padding: const EdgeInsets.only(top: 8, bottom: 32),
             children: <Widget>[
               _MemberHeaderCard(member: member),
+              const SizedBox(height: AppSpacing.s12),
+              _PasswordCard(
+                member: member,
+                onSetPassword: () => _setPassword(member),
+              ),
               const SizedBox(height: AppSpacing.s12),
               _NoticeCard(),
               const SizedBox(height: AppSpacing.s16),
@@ -490,6 +526,149 @@ class _OwnerInfoBody extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ============================================================================
+// كلمة المرور
+// ============================================================================
+
+/// كارت «كلمة المرور» في شاشة صلاحيات العضو.
+///
+/// العضو اللي بيتعمل من شاشة الفريق بياخد كود دخول وباسورد؛ من هنا صاحب
+/// المحل أو الأدمن يعيّن باسورد جديد لو العضو نسيه.
+class _PasswordCard extends StatelessWidget {
+  const _PasswordCard({required this.member, required this.onSetPassword});
+
+  final CompanyMember member;
+  final VoidCallback onSetPassword;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s14),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.password, color: scheme.onSurfaceVariant),
+            const SizedBox(width: AppSpacing.s10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'كلمة المرور',
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: AppSpacing.s2),
+                  Text(
+                    'تعيين كلمة مرور جديدة للعضو. بيدخل بيها من شاشة الدخول '
+                    'ببريده أو بكود الدخول.',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            AppButton(
+              label: 'تعيين كلمة مرور',
+              icon: Icons.lock_reset,
+              size: AppButtonSize.small,
+              onPressed: onSetPassword,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// حوار كلمة المرور الجديدة: باسورد + تأكيد، وبيرجّع الباسورد لو اتأكد.
+class _SetPasswordDialog extends StatefulWidget {
+  const _SetPasswordDialog({required this.memberName});
+
+  final String memberName;
+
+  @override
+  State<_SetPasswordDialog> createState() => _SetPasswordDialogState();
+}
+
+class _SetPasswordDialogState extends State<_SetPasswordDialog> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmController = TextEditingController();
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('تعيين كلمة مرور'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text('كلمة المرور الجديدة لـ${widget.memberName}.'),
+            const SizedBox(height: AppSpacing.s12),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'كلمة المرور الجديدة',
+                border: OutlineInputBorder(),
+              ),
+              validator: (String? v) {
+                final String t = v ?? '';
+                if (t.length < 6) return 'كلمة المرور 6 أحرف على الأقل';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            TextFormField(
+              controller: _confirmController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'تأكيد كلمة المرور',
+                border: OutlineInputBorder(),
+              ),
+              validator: (String? v) =>
+                  v == _passwordController.text ? null : 'كلمتين المرور مش زي بعض',
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        AppButton(
+          label: 'إلغاء',
+          variant: AppButtonVariant.text,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        AppButton(
+          label: 'تعيين',
+          onPressed: () {
+            if (!(_formKey.currentState?.validate() ?? false)) return;
+            Navigator.of(context).pop(_passwordController.text);
+          },
+        ),
+      ],
     );
   }
 }

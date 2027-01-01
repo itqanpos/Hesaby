@@ -34,6 +34,8 @@ ScannedInvoice parseInvoiceScan(String raw) {
     lines: _lines(map),
     printedTotal: _numberField(map, <String>['printed_total', 'total', 'grand_total']),
     printedTax: _numberField(map, <String>['printed_tax', 'tax', 'vat']),
+    printedDiscount:
+        _numberField(map, <String>['printed_discount', 'discount']),
   );
 }
 

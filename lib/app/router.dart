@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../core/navigation/app_route_observer.dart';
+import '../core/push/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +14,7 @@ import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/notifications/presentation/providers/push_providers.dart';
 import '../features/auth/presentation/pages/demo_entry_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/reset_password_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/providers/profile_gate.dart';
@@ -99,7 +101,6 @@ import '../features/backup/presentation/pages/restore_page.dart';
 import '../features/product_import/domain/entities/contact_import.dart';
 import '../features/product_import/presentation/pages/contact_import_page.dart';
 import '../features/product_import/presentation/pages/product_import_page.dart';
-import '../features/employees/presentation/pages/attendance_page.dart';
 import '../core/network/presentation/pending_operations_page.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_error.dart';
@@ -123,6 +124,10 @@ abstract final class AppRouter {
 
   static const String signupPath = '/signup';
   static const String signupName = 'signup';
+
+  /// شاشة كلمة المرور الجديدة، بتتفتح من لينك إعادة التعيين في الإيميل.
+  static const String resetPasswordPath = '/reset-password';
+  static const String resetPasswordName = 'reset-password';
 
   /// لينك الديمو: بيدخل على محل تجريبي جاهز من غير تسجيل.
   static const String demoPath = '/demo';
@@ -492,6 +497,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         return AppRouter.loginPath;
       }
 
+      // لينك إعادة تعيين كلمة المرور بيفتح جلسة استرجاع: بنوديه على شاشة
+      // الباسورد الجديد قبل أي شاشة تانية، وإلا كان دخل التطبيق عادي بكلمة
+      // مرور قديمة هو أصلًا ناسيها. وبعد ما يحفظها (العلامة بتتقفل) الشاشة
+      // بتبقى ممنوعة زي أي شاشة مش من شغله.
+      if (location == AppRouter.resetPasswordPath) {
+        return auth.requiresPasswordReset ? null : AppRouter.homePath;
+      }
+      if (auth.requiresPasswordReset) {
+        return AppRouter.resetPasswordPath;
+      }
+
       if (location == AppRouter.loginPath ||
           location == AppRouter.signupPath) {
         final AsyncValue<UserProfile?> profileAsync =
@@ -537,6 +553,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.loginName,
         builder: (BuildContext context, GoRouterState state) =>
             const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRouter.resetPasswordPath,
+        name: AppRouter.resetPasswordName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ResetPasswordPage(),
       ),
       GoRoute(
         path: AppRouter.signupPath,
@@ -617,10 +639,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRouter.attendancePath,
         name: AppRouter.attendanceName,
-        builder: (BuildContext context, GoRouterState state) => const RoleGate(
-          roles: teamPageRoles,
-          child: AttendancePage(),
-        ),
+        // «سجل الحضور» بقى تاب جوه «الفريق». المسار بيفضل شغال للينكات
+        // القديمة والـbookmarks وبيحوّل على التاب على طول.
+        redirect: (BuildContext context, GoRouterState state) =>
+            '${AppRouter.employeesPath}?tab=attendance',
       ),
       GoRoute(
         path: AppRouter.pendingOperationsPath,
@@ -668,9 +690,13 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRouter.employeesPath,
         name: AppRouter.employeesName,
         // صفحة الفريق للمالك والمديرين بس — نفس القاعدة في السايدبار.
-        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+        builder: (BuildContext context, GoRouterState state) => RoleGate(
           roles: teamPageRoles,
-          child: EmployeesPage(),
+          child: EmployeesPage(
+            initialTab: state.uri.queryParameters['tab'] == 'attendance'
+                ? 3
+                : 0,
+          ),
         ),
       ),
       GoRoute(
@@ -1214,6 +1240,15 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
 
   // الربط بعد الإنشاء: المراقب بيقرا المسار الحالي من الراوتر وقت التنقّل.
   telemetryObserver.attachRouter(router);
+
+  // دوسة الإشعار (من البلجن المحلي أو من إشعار فايربيز) بتفتح صفحة الإشعارات.
+  PushService.onNotificationTap = (String? payload) {
+    if (!router.canPop()) {
+      router.goNamed(AppRouter.notificationsName);
+      return;
+    }
+    router.pushNamed(AppRouter.notificationsName);
+  };
 
   ref.listen<AuthState>(authProvider, (AuthState? previous, AuthState next) {
     if (previous?.status != next.status) {

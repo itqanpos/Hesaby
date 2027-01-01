@@ -59,6 +59,7 @@ class ScannedInvoice extends Equatable {
     required this.lines,
     required this.printedTotal,
     required this.printedTax,
+    required this.printedDiscount,
   });
 
   /// أقل من كده الحقل بيتعلّم «راجعني».
@@ -74,7 +75,8 @@ class ScannedInvoice extends Equatable {
         date = const ScannedField<DateTime>.empty(),
         lines = const <ScannedLine>[],
         printedTotal = const ScannedField<double>.empty(),
-        printedTax = const ScannedField<double>.empty();
+        printedTax = const ScannedField<double>.empty(),
+        printedDiscount = const ScannedField<double>.empty();
 
   final ScannedField<String> supplierName;
   final ScannedField<String> invoiceNumber;
@@ -82,6 +84,10 @@ class ScannedInvoice extends Equatable {
   final List<ScannedLine> lines;
   final ScannedField<double> printedTotal;
   final ScannedField<double> printedTax;
+
+  /// الخصم المطبوع على الفاتورة. فاتورة المورد كتير بتكون فيها خصم، ولو
+  /// ماعرفناهوش مجموع السطور عمره ما هيطابق الإجمالي المطبوع.
+  final ScannedField<double> printedDiscount;
 
   /// مجموع السطور — للتقريب من الإجمالي المطبوع.
   double get computedTotal =>
@@ -101,5 +107,13 @@ class ScannedInvoice extends Equatable {
 
   @override
   List<Object?> get props =>
-      <Object?>[supplierName, invoiceNumber, date, lines, printedTotal, printedTax];
+      <Object?>[
+    supplierName,
+    invoiceNumber,
+    date,
+    lines,
+    printedTotal,
+    printedTax,
+    printedDiscount,
+  ];
 }

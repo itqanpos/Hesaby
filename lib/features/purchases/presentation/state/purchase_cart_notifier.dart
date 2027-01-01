@@ -128,7 +128,13 @@ class PurchaseCartNotifier extends Notifier<PurchaseCart> {
   }
 
   void setPaymentMethod(String value) {
-    state = state.copyWith(paymentMethod: value);
+    // الطريقة النقدية (أو أي طريقة دفع فعلية) مع خانة «المدفوع» فاضية معناها
+    // إن الفاتورة اندفعت بالكامل. قبل كده كانت بتتحفظ آجل: مدفوع 0.00،
+    // المورد «عليه» الإجمالي، والقيد 1301 / 2201 بدل 1301 / 1101.
+    final bool paying = value != 'credit';
+    final double paid =
+        (paying && state.paidAmount == 0) ? state.total : state.paidAmount;
+    state = state.copyWith(paymentMethod: value, paidAmount: paid);
   }
 
   // ---------------------------------------------------------------------------

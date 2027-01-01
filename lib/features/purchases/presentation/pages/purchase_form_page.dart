@@ -266,6 +266,17 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
     if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
 
+    // اختيار «نقدي» وترك خانة المدفوع فاضية معناه إن الفاتورة اندفعت كاش.
+    // الفورم بيفتح على «نقدي» والخانة فاضية، فشراء نقدي كان بيتحفظ آجل:
+    // مدفوع 0.00، المورد «عليه» الإجمالي، والقيد 1301 / 2201 بدل 1301 / 1101.
+    final PurchaseCart before = ref.read(purchaseCartProvider);
+    if (andConfirm &&
+        before.paidAmount == 0 &&
+        before.paymentMethod != 'credit' &&
+        before.total > 0) {
+      ref.read(purchaseCartProvider.notifier).setPaidAmount(before.total);
+    }
+
     final PurchaseCart cart = ref.read(purchaseCartProvider);
 
     // فاتورة مؤكدة: «المدفوع» مقفول، والحارس في الداتابيز بيرفض أي تعديل

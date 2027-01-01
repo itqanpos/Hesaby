@@ -433,6 +433,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         await ref.read(purchasesProvider.future);
       },
       onNew: () => context.goNamed(AppRouter.purchaseNewName),
+      onScan: () => startPurchaseScanFlow(context, ref),
       onOpen: (Purchase purchase) => _openDetail(context, purchase),
       onEdit: (Purchase purchase) => _openEdit(context, purchase),
       onConfirm: (Purchase purchase) => _confirmPurchase(context, purchase),

@@ -25,6 +25,7 @@ import '../../domain/entities/stock_request.dart';
 import '../providers/custody_providers.dart';
 import '../widgets/custody_transfer_dialog.dart';
 import 'custody_delivery_page.dart';
+import '../widgets/custody_transfer_desktop_dialog.dart';
 
 /// شاشة «العهدة والمندوبين» — نفس التصميم المعتمد (موك محمد):
 ///
@@ -320,11 +321,58 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
   /// «تحويل عهدة»: اختار المندوب، بعدين تسليم أو استرجاع بضاعة — نفس مسار
   /// `CustodyDeliveryPage` الموجود في تفاصيل المندوب، مش مسار جديد.
   Future<void> _transferCustody() async {
+    // الديسكتوب: نافذة واحدة فيها المندوبين والأصناف والاتجاه — بدل 3 خطوات.
+    if (isDeskLayout(context)) {
+      await _transferCustodyDesktop();
+      return;
+    }
     final CustodyRepSummary? rep = await _pickRep('تحويل عهدة');
     if (rep == null || !mounted) return;
     final String? dir = await _pickStockDirection(rep);
     if (dir == null || !mounted) return;
     await _openStockTransfer(rep, dir);
+  }
+
+  Future<void> _transferCustodyDesktop() async {
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) return;
+
+    final List<CustodyRepSummary> reps =
+        ref.read(custodyOverviewProvider).valueOrNull ??
+            const <CustodyRepSummary>[];
+    if (reps.isEmpty) {
+      showAppMessage(context, 'مفيش مندوبين. ضيف مندوبين من صفحة الفريق الأول.',
+          kind: AppMessageKind.error);
+      return;
+    }
+
+    // مصدر التسليم = المخزن الرئيسي للفرع.
+    String? mainWarehouseId;
+    final List<Map<String, dynamic>> warehouses =
+        await ref.read(custodyRepositoryProvider).listWarehouses(companyId);
+    for (final Map<String, dynamic> w in warehouses) {
+      if (w['kind'] == 'main') {
+        mainWarehouseId = w['id'] as String;
+        break;
+      }
+    }
+    if (!mounted) return;
+    if (mainWarehouseId == null) {
+      showAppMessage(context, 'مفيش مخزن رئيسي للفرع.',
+          kind: AppMessageKind.error);
+      return;
+    }
+
+    final bool? ok = await showCustodyTransferDesktopDialog(
+      context: context,
+      reps: reps,
+      mainWarehouseId: mainWarehouseId,
+    );
+    if (ok == true && mounted) {
+      showAppMessage(context, 'تم تحويل العهدة');
+      await _refresh();
+    }
   }
 
   /// «تحصيل نقدي» = استرجاع نقدي من المندوب للخزنة (`direction: 'return'`).

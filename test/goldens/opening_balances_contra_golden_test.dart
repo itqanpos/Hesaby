@@ -22,6 +22,8 @@ import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
 import 'package:hesabi/features/suppliers/presentation/providers/supplier_stats_providers.dart';
 
+import 'package:hesabi/core/time/app_clock.dart';
+
 import 'golden_harness.dart';
 
 GlAccount _acc(
@@ -72,6 +74,10 @@ class _FakeCash extends CashOverviewNotifier {
 }
 
 void main() {
+  // الساعة مثبّتة: تاريخ «احسب من الوضع الحالي» جزء من اللقطة.
+  setUp(() => AppClock.freeze(DateTime(2026, 1, 1)));
+  tearDown(AppClock.reset);
+
   setUpAll(loadGoldenFonts);
 
   testWidgets('الأرصدة الافتتاحية — أرصدة معكوسة على 390', (

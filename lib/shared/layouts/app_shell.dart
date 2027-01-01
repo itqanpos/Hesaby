@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../core/network/operation_trigger.dart';
 import '../../core/responsive/responsive_helper.dart';
 import '../../core/app_config/app_config_provider.dart';
+import '../../features/app_update/presentation/widgets/update_available_banner.dart';
 import '../../features/companies/domain/entities/company_device.dart';
 import '../../features/companies/presentation/providers/company_devices_providers.dart';
 import '../../features/notifications/presentation/providers/notifications_live_provider.dart';
@@ -97,6 +98,13 @@ class AppShell extends ConsumerWidget {
     }
 
 
+    // شل جوه شل: الصفحة المدمجة (زي تاب «الحضور» جوه «الفريق») بتبني
+    // AppShell بتاعها جوه AppShell الأب، فالأشرطة العامة كانت بتترسم مرتين
+    // (بانر التجربة كان بيطلع مرتين فوق بعض). الشل الخارجي بس هو اللي
+    // بيرسمها.
+    final bool insideAnotherShell =
+        context.dependOnInheritedWidgetOfExactType<AppShellScope>() != null;
+
     final DeviceType deviceType = context.deviceType;
     final double horizontalPadding = applyHorizontalPadding
         ? ResponsiveHelper.horizontalPadding(deviceType)
@@ -164,9 +172,12 @@ class AppShell extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (announcementBanner != null) announcementBanner,
-          const CompanyStatusBanner(),
-          const SyncStatusIndicator(),
+          if (!insideAnotherShell) ...<Widget>[
+            if (announcementBanner != null) announcementBanner,
+            const AppUpdateBanner(),
+            const CompanyStatusBanner(),
+            const SyncStatusIndicator(),
+          ],
           Expanded(
             child: Center(
               child: ConstrainedBox(
@@ -208,8 +219,21 @@ class AppShell extends ConsumerWidget {
           : content,
     );
 
-    return OperationTriggerScope(child: scaffold);
+    return AppShellScope(child: OperationTriggerScope(child: scaffold));
   }
+}
+
+/// علامة على إن [AppShell] شغّال فوق الشجرة. الشل المتداخل بيقراها
+/// وبيسكت عن الأشرطة العامة، فأي شاشة بتتضمّن جوّه صفحة تانية (تابات
+/// «الفريق» مثلًا) مابتحتاجش أي فلاج خاص بيها.
+class AppShellScope extends InheritedWidget {
+  const AppShellScope({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppShellScope>() != null;
+
+  @override
+  bool updateShouldNotify(AppShellScope oldWidget) => false;
 }
 
 class _MaintenanceView extends StatelessWidget {

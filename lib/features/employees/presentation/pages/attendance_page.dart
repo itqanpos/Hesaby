@@ -28,13 +28,29 @@ import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/utils/server_error_message.dart';
 
 class AttendancePage extends ConsumerStatefulWidget {
-  const AttendancePage({super.key});
+  const AttendancePage({super.key, this.embedded = false});
+
+  /// متضمّنة جوّه تابات «الفريق»: الهيدر والتنقّل بيتعملوا في صفحة الفريق،
+  /// فالصفحة هنا مابترسمش شل ولا هيدر تاني (زي «السلف» و«الرواتب»).
+  final bool embedded;
 
   @override
   ConsumerState<AttendancePage> createState() => _AttendancePageState();
 }
 
 class _AttendancePageState extends ConsumerState<AttendancePage> {
+  /// فلتر اسم الموظف (جوه التاب).
+  final TextEditingController _employeeFilter = TextEditingController();
+
+  /// فلتر الحالة: all / present / late / leave / absent / none.
+  String _statusFilter = 'all';
+
+  @override
+  void dispose() {
+    _employeeFilter.dispose();
+    super.dispose();
+  }
+
   Future<void> _pickDate() async {
     final DateTime current = ref.read(attendanceDateProvider);
     final DateTime? picked = await showDatePicker(
@@ -167,12 +183,15 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
         attendanceAsync.isLoading || employeesAsync.isLoading;
     final Object? error = attendanceAsync.error ?? employeesAsync.error;
 
-    final bool desk = isDeskLayout(context);
+    final bool desk = !widget.embedded && isDeskLayout(context);
     return AppShell(
-      hideAppBar: desk,
+      hideAppBar: desk || widget.embedded,
+      // جوه تاب في صفحة الفريق: الصفحة الأم عندها الشل والتنقّل، فلو رسمنا
+      // تنقّل هنا كمان بيطلع مرتين جنب بعض.
+      includeNavigation: !widget.embedded,
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
-      appBar: desk
+      appBar: desk || widget.embedded
           ? null
           : AppBar(
               title: const Text('سجل الحضور'),
@@ -226,6 +245,24 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           final List<Employee> unrecorded = employees
               .where((Employee e) => recordMap[e.id] == null)
               .toList(growable: false);
+
+          // فلتر الموظف/الحالة على القايمة بس: ملخص اليوم فوق بيفضل لكل
+          // الموظفين، عشان أرقام اليوم ماتتغيّرش لمجرد إنك بتدوّر على واحد.
+          final String nameQuery = _employeeFilter.text.trim();
+          final List<Employee> visible = employees.where((Employee e) {
+            if (nameQuery.isNotEmpty && !e.fullName.contains(nameQuery)) {
+              return false;
+            }
+            final AttendanceRecord? rec = recordMap[e.id];
+            switch (_statusFilter) {
+              case 'all':
+                return true;
+              case 'none':
+                return rec == null;
+              default:
+                return rec?.status.dbValue == _statusFilter;
+            }
+          }).toList(growable: false);
 
 
           // الويندوز: شريط فيه العنوان والتاريخ وزر «تحضير الجميع» (الـFAB
@@ -289,12 +326,28 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                     restDay: restDay,
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s10),
+                  child: _AttendanceFilters(
+                    controller: _employeeFilter,
+                    status: _statusFilter,
+                    onQueryChanged: (_) => setState(() {}),
+                    onStatusChanged: (String value) =>
+                        setState(() => _statusFilter = value),
+                  ),
+                ),
                 Expanded(
-                  child: employees.isEmpty
-                      ? const AppEmptyView(
-                          icon: Icons.people_outline,
-                          title: 'لا يوجد موظفون',
-                          message: 'قم بإضافة موظفين أولاً من صفحة الفريق.',
+                  child: visible.isEmpty
+                      ? AppEmptyView(
+                          icon: employees.isEmpty
+                              ? Icons.people_outline
+                              : Icons.filter_alt_off_outlined,
+                          title: employees.isEmpty
+                              ? 'لا يوجد موظفون'
+                              : 'مفيش نتايج',
+                          message: employees.isEmpty
+                              ? 'قم بإضافة موظفين أولاً من صفحة الفريق.'
+                              : 'مفيش موظف مطابق للفلتر.',
                         )
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
@@ -311,7 +364,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                                   spacing: gap,
                                   runSpacing: gap,
                                   children: <Widget>[
-                                    for (final Employee emp in employees)
+                                    for (final Employee emp in visible)
                                       SizedBox(
                                         width: width,
                                         child: _AttendanceCard(
@@ -368,6 +421,18 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                 ),
               ),
 
+              // ---- فلاتر الموظف/الحالة ----
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s10),
+                child: _AttendanceFilters(
+                  controller: _employeeFilter,
+                  status: _statusFilter,
+                  onQueryChanged: (_) => setState(() {}),
+                  onStatusChanged: (String value) =>
+                      setState(() => _statusFilter = value),
+                ),
+              ),
+
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
               Row(
                 children: <Widget>[
@@ -383,18 +448,23 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
 
               // ---- List ----
               Expanded(
-                child: employees.isEmpty
-                    ? const AppEmptyView(
-                        icon: Icons.people_outline,
-                        title: 'لا يوجد موظفون',
-                        message: 'قم بإضافة موظفين أولاً من صفحة الفريق.',
+                child: visible.isEmpty
+                    ? AppEmptyView(
+                        icon: employees.isEmpty
+                            ? Icons.people_outline
+                            : Icons.filter_alt_off_outlined,
+                        title:
+                            employees.isEmpty ? 'لا يوجد موظفون' : 'مفيش نتايج',
+                        message: employees.isEmpty
+                            ? 'قم بإضافة موظفين أولاً من صفحة الفريق.'
+                            : 'مفيش موظف مطابق للفلتر.',
                       )
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 20),
-                        itemCount: employees.length,
+                        itemCount: visible.length,
                         separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext _, int i) {
-                          final Employee emp = employees[i];
+                          final Employee emp = visible[i];
                           final AttendanceRecord? record = recordMap[emp.id];
                           return _AttendanceCard(
                             employee: emp,
@@ -831,6 +901,80 @@ class _AttendanceCard extends StatelessWidget {
             fontSize: AppFontSize.f10_5,
             fontWeight: FontWeight.w700,
             color: color,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// فلاتر الموظف/الحالة
+// ============================================================================
+
+class _AttendanceFilters extends StatelessWidget {
+  const _AttendanceFilters({
+    required this.controller,
+    required this.status,
+    required this.onStatusChanged,
+    required this.onQueryChanged,
+  });
+
+  final TextEditingController controller;
+  final String status;
+  final ValueChanged<String> onStatusChanged;
+  final ValueChanged<String> onQueryChanged;
+
+  /// (مفتاح الفلتر، اللي بيظهر على الشيب).
+  static const List<(String, String)> _options = <(String, String)>[
+    ('all', 'الكل'),
+    ('present', 'حاضر'),
+    ('late', 'متأخر'),
+    ('leave', 'إجازة'),
+    ('absent', 'غائب'),
+    ('none', 'مش متسجل'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: TextField(
+            controller: controller,
+            onChanged: onQueryChanged,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'ابحث باسم الموظف',
+              prefixIcon: const Icon(Icons.search, size: AppSpacing.s18),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.r8),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          flex: 2,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
+                for (final (String key, String label) in _options)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppSpacing.s4,
+                    ),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: status == key,
+                      onSelected: (_) => onStatusChanged(key),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ],

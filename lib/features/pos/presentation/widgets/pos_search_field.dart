@@ -21,6 +21,7 @@ import 'pos_results_list.dart' show posStockMapProvider;
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../services/pos_barcode_scan_flow.dart';
 import '../services/pos_product_add_flow.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_feedback.dart';
@@ -163,6 +164,16 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       return;
     }
 
+    // الموبايل: الكاميرا بقت بانر جوه الشاشة (قرار محمد ٣١/١٢) — الزرار
+    // بيفتحها ويقفلها، والسلة بتفضل ظاهرة. الشاشة الكاملة بقت للتابلت
+    // والويب بس، لأن مساحتهم مش بتسمح ببانر فوق السلة.
+    if (posUsesInlineScanner(context)) {
+      FocusScope.of(context).unfocus();
+      final bool open = ref.read(posInlineScannerOpenProvider);
+      ref.read(posInlineScannerOpenProvider.notifier).state = !open;
+      return;
+    }
+
     final String? barcode = await _scanner.scan(context);
     if (!mounted) {
       return;
@@ -177,15 +188,13 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       text: value,
       selection: TextSelection.collapsed(offset: value.length),
     );
-    _commitQueryNow(value);
     _lastSubmitted = value;
 
-    await Future<void>.delayed(Duration.zero);
+    await posScanBarcodeToCart(context, ref, value);
     if (!mounted) {
       return;
     }
-
-    await _quickAddIfSingleMatch(scannedValue: value);
+    _finishQuickAdd();
   }
 
   Future<void> _handleSubmitted(String value) async {
@@ -203,7 +212,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
   /// آخر نص اتبعت للإضافة السريعة — بنقارن بيه قبل مسح الخانة.
   String _lastSubmitted = '';
 
-  Future<void> _quickAddIfSingleMatch({String? scannedValue}) async {
+  Future<void> _quickAddIfSingleMatch() async {
     final List<Product>? products =
         ref.read(posSearchResultsProvider).valueOrNull;
     if (products == null) {
@@ -215,16 +224,13 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       if (ref.read(posSearchProvider).normalizedQuery.isEmpty) {
         return;
       }
-      _showMessage(
-        scannedValue != null
-            ? L10n.current.barcodeIsNotInTheCatalog(scannedValue)
-            : L10n.current.noProductMatchesThatSearch,
-      );
+      _showMessage(L10n.current.noProductMatchesThatSearch);
       return;
     }
 
     if (products.length > 1) {
-      _showMessage(L10n.current.moreThanOneProductMatchesPickTheProductFromTheLi);
+      _showMessage(
+          L10n.current.moreThanOneProductMatchesPickTheProductFromTheLi);
       return;
     }
 
@@ -365,7 +371,8 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s0, AppSpacing.s12, AppSpacing.s8),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s12, AppSpacing.s0, AppSpacing.s12, AppSpacing.s8),
       child: AppTextField(
         controller: _controller,
         focusNode: _focusNode,

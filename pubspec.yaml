@@ -51,6 +51,8 @@ dependencies:
   fl_chart: ^1.3.2
   file_picker: ^11.0.3
   xml: ^6.6.1
+  # فتح مثبّت أندرويد على ملف الـAPK اللي التطبيق نزّله (تحديث داخلي).
+  open_filex: ^5.0.0
 
 dev_dependencies:
   flutter_test:

@@ -56,6 +56,24 @@ class CompanyMembersRemoteDataSource {
   }
 
   /// Updates a member row and returns the fresh model.
+  /// Sets a new password for the member's login account.
+  ///
+  /// The RPC checks that the caller is an owner or admin of the member's
+  /// company (and that an admin never touches an owner's password).
+  Future<void> setMemberPassword({
+    required String memberId,
+    required String password,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    await client.rpc(
+      'set_member_password',
+      params: <String, dynamic>{
+        'p_member_id': memberId,
+        'p_password': password,
+      },
+    );
+  }
+
   Future<CompanyMemberModel> updateMember({
     required String memberId,
     String? role,

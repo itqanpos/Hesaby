@@ -71,6 +71,16 @@ abstract interface class CompanyMembersRepository {
   /// [MemberFailureType.cannotModifyOwner] when the target is an owner and
   /// [MemberFailureType.lastOwnerProtection] when the change would leave
   /// the company without an active owner.
+  /// Sets a new password for the member's login account.
+  ///
+  /// Only an owner or admin of the member's company may do this, and an
+  /// admin cannot change an owner's password. Throws [MemberException]
+  /// with [MemberFailureType.unauthorized] when the caller is not allowed.
+  Future<void> setMemberPassword({
+    required String memberId,
+    required String password,
+  });
+
   Future<CompanyMember> updateMember({
     required String memberId,
     String? role,

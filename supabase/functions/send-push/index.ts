@@ -55,6 +55,8 @@ interface NotificationRow {
   route: string | null;
   type: string;
   severity: string;
+  // التطبيق اللي الإشعار بيخصه (hesaby / rep). null = التطبيقين.
+  app?: string | null;
 }
 
 interface DeviceToken {
@@ -307,7 +309,7 @@ serve(async (request: Request): Promise<Response> => {
   if (!row) {
     const { data, error } = await client
       .from("notifications")
-      .select("id, user_id, company_id, title, body, route, type, severity")
+      .select("id, user_id, company_id, title, body, route, type, severity, app")
       .eq("id", notificationId)
       .maybeSingle();
     if (error) return json({ error: `could not read notification: ${error.message}` }, 500);
@@ -356,9 +358,23 @@ serve(async (request: Request): Promise<Response> => {
   for (const device of (tokens ?? []) as DeviceToken[]) {
     if (!byToken.has(device.token)) byToken.set(device.token, device);
   }
-  const devices = [...byToken.values()];
+  // إشعار كل تطبيق بيروح لأجهزة التطبيق ده بس.
+  //
+  // حسابي وتطبيق المندوب على نفس القاعدة ونفس جدول الإشعارات، ومن غير
+  // الفلتر ده إشعار تحديث حسابي بيوصل على موبايل المندوب ويفتحله لينك
+  // حسابي. التوكن اللي مالوش `app` اتسجل قبل وجود تطبيق المندوب، فبيتحسب
+  // حسابي.
+  const notificationApp = row.app ?? null;
+  const devices = [...byToken.values()].filter((device) =>
+    notificationApp === null ? true : (device.app ?? "hesaby") === notificationApp,
+  );
   if (devices.length === 0) {
-    return json({ sent: 0, failed: 0, recipients: userIds.length, reason: "no devices" });
+    return json({
+      sent: 0,
+      failed: 0,
+      recipients: userIds.length,
+      reason: notificationApp === null ? "no devices" : `no ${notificationApp} devices`,
+    });
   }
 
   let access: string;

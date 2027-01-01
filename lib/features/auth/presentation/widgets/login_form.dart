@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
@@ -81,6 +82,67 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     });
   }
 
+  /// «نسيت كلمة المرور»: بناخد الإيميل ونبعت عليه لينك إعادة التعيين.
+  ///
+  /// كود الدخول (بدون @) مالوش إيميل حقيقي، فاللينك مش هيتوصله — بنقول له
+  /// يستخدم الإيميل بدل الكود.
+  Future<void> _forgotPassword() async {
+    final TextEditingController emailController = TextEditingController(
+      text: _identityController.text.trim().contains('@')
+          ? _identityController.text.trim()
+          : '',
+    );
+
+    final String? email = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('نسيت كلمة المرور'),
+        content: TextField(
+          controller: emailController,
+          keyboardType: TextInputType.emailAddress,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'البريد الإلكتروني',
+            hintText: 'example@domain.com',
+          ),
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: 'إلغاء',
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+          AppButton(
+            label: 'ابعت الرابط',
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(emailController.text.trim()),
+          ),
+        ],
+      ),
+    );
+    emailController.dispose();
+
+    if (!mounted || email == null || email.isEmpty) return;
+
+    if (!email.contains('@')) {
+      showAppMessage(context, 'اللينك بيتبعت على الإيميل — اكتب بريدك الإلكتروني.');
+      return;
+    }
+
+    final AuthFailureType? failure =
+        await ref.read(authProvider.notifier).requestPasswordReset(email);
+    if (!mounted) return;
+
+    if (failure == null) {
+      showAppMessage(
+        context,
+        'بعتنالك لينك إعادة تعيين كلمة المرور على $email. افتحه من الإيميل.',
+      );
+      return;
+    }
+    showAppError(context, _failureMessage(failure));
+  }
+
   void _togglePasswordVisibility() {
     setState(() => _obscurePassword = !_obscurePassword);
   }
@@ -142,6 +204,14 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               size: AppButtonSize.large,
               isLoading: _isSubmitting,
               onPressed: _isSubmitting ? null : _submit,
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: _isSubmitting ? null : _forgotPassword,
+                child: const Text('نسيت كلمة المرور؟'),
+              ),
             ),
             // ⬇️ تمت إزالة رسالة "تواصل مع إدارة المنصة" بناءً على طلبك
             const SizedBox(height: AppSpacing.s16),

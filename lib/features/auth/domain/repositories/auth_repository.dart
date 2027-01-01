@@ -100,4 +100,10 @@ abstract interface class AuthRepository {
   /// Re-sends the sign-up confirmation email for an account that has not
   /// been confirmed yet.
   Future<void> resendConfirmationEmail({required String email});
+
+  /// يبعت لينك إعادة تعيين كلمة المرور على إيميل المستخدم.
+  Future<void> requestPasswordReset({required String email});
+
+  /// بينبعث لما الجلسة تيجي من لينك إعادة تعيين كلمة المرور.
+  Stream<bool> get passwordRecoveryEvents;
 }

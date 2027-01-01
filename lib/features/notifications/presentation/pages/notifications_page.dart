@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
@@ -11,10 +10,13 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/dialogs/app_confirm_dialog.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../app_update/domain/app_release.dart';
+import '../../../app_update/presentation/widgets/update_download_sheet.dart';
 import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/push_enable_card.dart';
@@ -22,11 +24,19 @@ import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
 
 /// The notification inbox of the current company.
-class NotificationsPage extends ConsumerWidget {
+class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  /// عرض الإشعارات اللي المستخدم ما قراهاش بس.
+  bool _onlyUnread = false;
+
+  @override
+  Widget build(BuildContext context) {
     final AsyncValue<List<CompanyNotification>> notificationsAsync =
         ref.watch(notificationsProvider);
 
@@ -39,6 +49,11 @@ class NotificationsPage extends ConsumerWidget {
           icon: Icons.done_all,
           label: 'تعليم الكل كمقروء',
           onSelected: () => _markAllRead(context, ref),
+        ),
+        PageAction(
+          icon: Icons.delete_sweep_outlined,
+          label: 'مسح الكل',
+          onSelected: () => _dismissAll(context, ref),
         ),
       ],
       appBar: AppBar(title: const Text('الإشعارات')),
@@ -65,10 +80,17 @@ class NotificationsPage extends ConsumerWidget {
                     icon: const Icon(Icons.done_all, size: 18),
                     label: const Text('تعليم الكل كمقروء'),
                   ),
+                  const SizedBox(width: AppSpacing.s4),
+                  TextButton.icon(
+                    onPressed: () => _dismissAll(context, ref),
+                    icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                    label: const Text('مسح الكل'),
+                  ),
                 ],
               ),
             ),
           const PushEnableCard(app: 'hesaby'),
+          _filterBar(),
           Expanded(
             child: PullToRefresh(
               onRefresh: () =>
@@ -82,13 +104,25 @@ class NotificationsPage extends ConsumerWidget {
                   onRetry: () =>
                       ref.read(notificationsProvider.notifier).refresh(),
                 ),
-                data: (List<CompanyNotification> notifications) {
+                data: (List<CompanyNotification> all) {
+                  // الفلتر محلي على القايمة المحمّلة: مفيش طلب جديد للسيرفر
+                  // لما المستخدم يبدّل بين «الكل» و«غير مقروء».
+                  final List<CompanyNotification> notifications = _onlyUnread
+                      ? <CompanyNotification>[
+                          for (final CompanyNotification notification in all)
+                            if (!notification.isRead) notification,
+                        ]
+                      : all;
                   if (notifications.isEmpty) {
-                    return const AppEmptyView(
+                    return AppEmptyView(
                       icon: Icons.notifications_none,
-                      title: 'لا توجد إشعارات',
-                      message: 'ستظهر هنا تنبيهات المخزون والفواتير الآجلة '
-                          'وقرب انتهاء الاشتراك.',
+                      title: _onlyUnread
+                          ? 'مفيش إشعارات غير مقروءة'
+                          : 'لا توجد إشعارات',
+                      message: _onlyUnread
+                          ? 'كل الإشعارات اتقرت. اختار «الكل» تشوفها تاني.'
+                          : 'ستظهر هنا تنبيهات المخزون والفواتير الآجلة '
+                              'وقرب انتهاء الاشتراك.',
                     );
                   }
                   final Widget list = ListView.separated(
@@ -100,6 +134,8 @@ class NotificationsPage extends ConsumerWidget {
                         NotificationTile(
                       notification: notifications[index],
                       onTap: () => _open(context, ref, notifications[index]),
+                      onDismiss: () =>
+                          _dismiss(context, ref, notifications[index]),
                       onDownload: notifications[index].type == 'app_update'
                           ? () => _downloadUpdate(
                                 context, ref, notifications[index])
@@ -122,6 +158,77 @@ class NotificationsPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// شريط الفلتر: الكل / غير مقروء.
+  Widget _filterBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s14,
+        AppSpacing.s8,
+        AppSpacing.s14,
+        0,
+      ),
+      child: Row(
+        children: <Widget>[
+          ChoiceChip(
+            label: const Text('الكل'),
+            selected: !_onlyUnread,
+            onSelected: (bool _) => setState(() => _onlyUnread = false),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          ChoiceChip(
+            label: const Text('غير مقروء'),
+            selected: _onlyUnread,
+            onSelected: (bool _) => setState(() => _onlyUnread = true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// يمسح إشعار واحد من صندوق المستخدم الحالي (باقي الشركة مش متأثرة).
+  Future<void> _dismiss(
+    BuildContext context,
+    WidgetRef ref,
+    CompanyNotification notification,
+  ) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    try {
+      await ref.read(notificationsProvider.notifier).dismiss(notification.id);
+      showAppMessageWith(messenger, scheme, 'تم مسح الإشعار.');
+    } on Object {
+      showAppErrorWith(messenger, scheme, 'تعذّر مسح الإشعار.');
+    }
+  }
+
+  /// يمسح كل إشعارات الشركة من صندوق المستخدم الحالي، بعد تأكيد.
+  Future<void> _dismissAll(BuildContext context, WidgetRef ref) async {
+    final bool ok = await AppConfirmDialog.show(
+      context,
+      title: 'مسح كل الإشعارات',
+      message: 'هتتشال كل الإشعارات من صندوقك إنت بس. '
+          'باقي الموظفين هيفضلوا شايفينها.',
+      confirmLabel: 'مسح',
+      cancelLabel: 'إلغاء',
+      isDestructive: true,
+    );
+    if (!ok || !context.mounted) return;
+
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    try {
+      final int removed =
+          await ref.read(notificationsProvider.notifier).dismissAll();
+      showAppMessageWith(
+        messenger,
+        scheme,
+        removed > 0 ? 'تم مسح $removed إشعار.' : 'مفيش إشعارات تتمسح.',
+      );
+    } on Object {
+      showAppErrorWith(messenger, scheme, 'تعذّر مسح الإشعارات.');
+    }
   }
 
   Future<void> _markAllRead(BuildContext context, WidgetRef ref) async {
@@ -149,6 +256,12 @@ class NotificationsPage extends ConsumerWidget {
     }
     if (!context.mounted) return;
 
+    // إشعار التحديث مالوش شاشة: الضغط عليه بيفتح التنزيل الداخلي مباشرة.
+    if (notification.type == 'app_update') {
+      await _downloadUpdate(context, ref, notification);
+      return;
+    }
+
     final String? routeName = _routeName(notification.route);
     if (routeName == null) {
       // إشعار مالوش شاشة معروفة (نوع جديد من السيرفر قبل ما التطبيق يعرفه).
@@ -165,11 +278,11 @@ class NotificationsPage extends ConsumerWidget {
     await context.pushNamed(routeName);
   }
 
-  /// Opens the direct download link of an `app_update` notification.
+  /// بينزّل تحديث التطبيق **جوه التطبيق** (تقدم + إلغاء + تسطيب).
   ///
-  /// The link lives on the release row, not on the notification, so it is read
-  /// on tap. Anything that goes wrong ends in a message: a dead link must never
-  /// look like a tap that did nothing.
+  /// مش بيفتح المتصفح: الضغط على إشعار التحديث أو زرار «تحديث الآن» بيوصل
+  /// هنا، والرابط بيتقرا من صف الإصدار عشان الرابط المصحّح يوصل للكل من غير
+  /// ما نعيد كتابة الإشعارات اللي اتبعتت.
   Future<void> _downloadUpdate(
     BuildContext context,
     WidgetRef ref,
@@ -179,22 +292,21 @@ class NotificationsPage extends ConsumerWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String? releaseId = notification.entityId;
     if (releaseId == null) {
-      showAppErrorWith(messenger, scheme, 'تعذّر العثور على رابط التحديث.');
+      showAppErrorWith(messenger, scheme, 'تعذّر العثور على بيانات التحديث.');
       return;
     }
 
-    String? url;
+    AppRelease? release;
     try {
-      url = await ref
+      release = await ref
           .read(notificationsRepositoryProvider)
-          .appReleaseDownloadUrl(releaseId);
+          .appReleaseById(releaseId);
     } on Object {
-      url = null;
+      release = null;
     }
     if (!context.mounted) return;
 
-    final Uri? uri = url == null ? null : Uri.tryParse(url);
-    if (uri == null || !uri.hasScheme) {
+    if (release == null || !release.hasDownloadUrl) {
       showAppErrorWith(
         messenger,
         scheme,
@@ -203,17 +315,7 @@ class NotificationsPage extends ConsumerWidget {
       return;
     }
 
-    try {
-      final bool launched = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!launched) {
-        showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
-      }
-    } on Object {
-      showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
-    }
+    await showAppUpdateSheet(context, release: release);
   }
 
   /// The notification stores the app route *name*, so a screen that is renamed
@@ -266,11 +368,15 @@ class NotificationTile extends StatelessWidget {
   const NotificationTile({
     required this.notification,
     required this.onTap,
+    this.onDismiss,
     this.onDownload,
   });
 
   final CompanyNotification notification;
   final VoidCallback onTap;
+
+  /// يمسح الصف من صندوق المستخدم الحالي.
+  final VoidCallback? onDismiss;
 
   /// Set for `app_update` rows: opens the release's direct download link.
   final VoidCallback? onDownload;
@@ -284,6 +390,13 @@ class NotificationTile extends StatelessWidget {
 
     return ListTile(
       onTap: onTap,
+      trailing: onDismiss == null
+          ? null
+          : IconButton(
+              tooltip: 'مسح',
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: onDismiss,
+            ),
       leading: CircleAvatar(
         radius: 20,
         backgroundColor: accent.withValues(alpha: 0.12),
@@ -318,16 +431,16 @@ class NotificationTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (notification.body != null && notification.body!.isNotEmpty)
+          if (_bodyText.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s2),
-              child: Text(notification.body!, style: theme.textTheme.bodySmall),
+              child: Text(_bodyText, style: theme.textTheme.bodySmall),
             ),
           if (onDownload != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s8),
               child: AppButton(
-                label: 'تحميل مباشر',
+                label: 'تحديث الآن',
                 icon: Icons.download,
                 size: AppButtonSize.small,
                 onPressed: onDownload,
@@ -345,6 +458,18 @@ class NotificationTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// نص الإشعار. إشعار التحديث بيحمل اللينك في آخره للاستخدام من برّه
+  /// التطبيق؛ جوه التطبيق بنشيله لأن الضغط بقى بينزّل بنفسه، ولينك طويل في
+  /// النص بيوهم المستخدم إنه لازم ينسخه ويفتحه في المتصفح.
+  String get _bodyText {
+    final String raw = notification.body ?? '';
+    if (raw.isEmpty) return raw;
+    if (notification.type != 'app_update') return raw;
+    final int at = raw.indexOf('http');
+    final String head = at > 0 ? raw.substring(0, at) : raw;
+    return head.replaceAll(RegExp(r'[·\-\s]+$'), '').trim();
   }
 
   static Color _accent(ColorScheme scheme, NotificationSeverity severity) {

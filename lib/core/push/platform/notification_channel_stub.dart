@@ -11,3 +11,16 @@ Future<bool?> androidNotificationsEnabled() async => null;
 
 /// Android only: opens the app's own settings page. False off Android.
 Future<bool> openAndroidNotificationSettings() async => false;
+
+/// يجهّز إشعارات محلية. مفيش إشعارات محلية على الويب.
+Future<void> initLocalNotifications(void Function(String? payload)? onTap) async {}
+
+/// يعرض إشعار محلي. مفيش على الويب.
+Future<void> showLocalNotification({
+  required String title,
+  required String body,
+  String? payload,
+}) async {}
+
+/// حمولة الإشعار اللي فتحت التطبيق وهو مقفول. مفيش على الويب.
+Future<String?> initialNotificationPayload() async => null;

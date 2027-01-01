@@ -49,7 +49,24 @@ enum _LedgerFilter { all, incoming, outgoing }
 class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
   _LedgerFilter _filter = _LedgerFilter.all;
 
-  CustodyRepSummary get rep => widget.rep;
+  /// آخر نسخة من صف المندوب جاية من قايمة العهد.
+  ///
+  /// الصفحة كانت بتقرا `widget.rep` — نسخة وقت الفتح — فبعد «تفعيل العهدة»
+  /// القايمة كانت بتتحدّث (invalidateSelf) والصفحة تفضل زي ما هي: الزر
+  /// يبان إنه مبيعملش حاجة، و«تحويل عهدة» مايظهرش. بقت بتاخد الصف الحالي
+  /// من الپروڤايدر في كل بناء.
+  late CustodyRepSummary _rep = widget.rep;
+
+  CustodyRepSummary get rep => _rep;
+
+  /// أحدث نسخة من الصف لنفس المندوب، أو null لو مش في القايمة (اتعطّل مثلًا).
+  CustodyRepSummary? _freshRep(List<CustodyRepSummary>? list) {
+    if (list == null) return null;
+    for (final CustodyRepSummary r in list) {
+      if (r.salesRepId == widget.rep.salesRepId) return r;
+    }
+    return null;
+  }
 
   bool get _isActive => rep.isProvisioned && rep.isCustody;
 
@@ -70,6 +87,10 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final CustodyRepSummary? fresh =
+        _freshRep(ref.watch(custodyRepsProvider).valueOrNull);
+    if (fresh != null) _rep = fresh;
+
     final AsyncValue<List<CustodyStockMovement>> ledgerAsync =
         ref.watch(custodyRepStockLedgerProvider(rep.salesRepId));
 
@@ -125,6 +146,8 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
                 subtitle: 'مندوب · ${_branchName(context, ref)}',
                 onBack: _back,
                 onReports: openReports,
+                onNotifications: () =>
+                    context.goNamed(AppRouter.notificationsName),
               ),
             _ShiftStrip(rep: rep),
             const SizedBox(height: AppSpacing.s8),
@@ -232,16 +255,17 @@ class _DeskHeader extends StatelessWidget {
     required this.subtitle,
     required this.onBack,
     required this.onReports,
+    required this.onNotifications,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback onBack;
   final VoidCallback onReports;
+  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: Desk.pagePadding),
       child: Row(
@@ -274,17 +298,23 @@ class _DeskHeader extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          TextButton.icon(
-            onPressed: onReports,
-            icon: const Icon(Icons.bar_chart_outlined, size: Desk.iconSizeSmall),
-            label: Text(
-              'تقرير الأداء',
-              style: deskText(size: Desk.fontSize, weight: FontWeight.w600),
-            ),
-            style: TextButton.styleFrom(
-              foregroundColor: theme.colorScheme.primary,
-              visualDensity: VisualDensity.compact,
-            ),
+          // نفس ترتيب هيدر باقي صفحات الديسكتوب: رجوع · إشعارات · «⋮»
+          // والإجراءات جوه القايمة (تقرير الأداء).
+          DeskIconButton(
+            icon: Icons.notifications_none,
+            tooltip: 'الإشعارات',
+            onPressed: onNotifications,
+          ),
+          const SizedBox(width: Desk.hairGap),
+          PageActionsMenu(
+            onDark: false,
+            actions: <PageAction>[
+              PageAction(
+                icon: Icons.bar_chart_outlined,
+                label: 'تقرير الأداء',
+                onSelected: onReports,
+              ),
+            ],
           ),
         ],
       ),

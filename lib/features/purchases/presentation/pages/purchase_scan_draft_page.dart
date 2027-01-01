@@ -11,6 +11,8 @@
 // للإجمالي المطبوع.
 
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -177,12 +179,24 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
   double get _total =>
       _lines.fold<double>(0, (double sum, _LineState l) => sum + l.lineTotal);
 
+  /// الخصم المطبوع على الفاتورة (0 لو مفيش).
+  double get _discount => widget.scanned.printedDiscount.value ?? 0;
+
+  /// الإجمالي بعد الخصم وقبل الضريبة.
+  double get _netBeforeTax => _total - _discount;
+
+  /// الإجمالي اللي المفروض يطابق المطبوع: السطور − الخصم + الضريبة.
+  double get _netTotal => _netBeforeTax + (widget.scanned.printedTax.value ?? 0);
+
   /// مجموع السطور مش مطابق للإجمالي المطبوع — دليل قوي إن فيه قراءة غلط
   /// حتى لو الموديل قال إنه واثق.
+  ///
+  /// المقارنة بالصافي (بعد الخصم والضريبة) مش بمجموع السطور، عشان فاتورة
+  /// فيها خصم ما تطلعش «مش مطابق» وهي سليمة.
   bool get _totalsDisagree {
     final double? printed = widget.scanned.printedTotal.value;
     if (printed == null || printed <= 0) return false;
-    return (_total - printed).abs() > 0.01;
+    return (_netTotal - printed).abs() > 0.01;
   }
 
   bool get _hasReview => _lines.any((_LineState l) => l.needsReview) ||
@@ -365,6 +379,10 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
                   .pop(<String, Object?>{PurchaseScanDraftPage.retryKey: true}),
             )
           else ...<Widget>[
+            // صورة الفاتورة فوق السطور: المستخدم بيقارن اللي اتقرا باللي
+            // مكتوب في الصورة قبل ما يأكد. دوس عليها تكبر.
+            _ReceiptImage(bytes: widget.imageBytes),
+            const SizedBox(height: AppSpacing.s12),
             _HeaderFields(
               supplier: _supplier,
               invoiceNumber: _invoiceNumber,
@@ -403,8 +421,9 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
             const SizedBox(height: AppSpacing.s12),
             _Totals(
               subtotal: _total,
+              discount: _discount,
               tax: widget.scanned.printedTax.value,
-              total: _total,
+              total: _netTotal,
               mismatch: _totalsDisagree,
             ),
             const SizedBox(height: AppSpacing.s20),
@@ -512,6 +531,98 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
 // ---------------------------------------------------------------------------
 // أجزاء الشاشة
 // ---------------------------------------------------------------------------
+
+/// صورة الفاتورة الملتقطة — مصغّرة فوق السطور، وتتكبر بلمسة.
+class _ReceiptImage extends StatelessWidget {
+  const _ReceiptImage({required this.bytes});
+
+  final List<int> bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    if (bytes.isEmpty) return const SizedBox.shrink();
+    final Uint8List data = Uint8List.fromList(bytes);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => _ReceiptImageViewer(bytes: data),
+        ),
+      ),
+      child: Container(
+        height: 220,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            // الإيصال طويل ورقيق: «contain» بيعرضه كامل صغير بدل ما يقصّه.
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.s8),
+              child: Image.memory(
+                data,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                    const SizedBox.shrink(),
+              ),
+            ),
+            PositionedDirectional(
+              bottom: AppSpacing.s8,
+              start: AppSpacing.s8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s8,
+                  vertical: AppSpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surface.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(AppRadius.r8),
+                ),
+                child: Text(
+                  'صورة الفاتورة — دوس تكبر',
+                  style: TextStyle(
+                    fontSize: AppFontSize.f12,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// عرض الصورة كاملة (زووم بالدبابيس/الماوس).
+class _ReceiptImageViewer extends StatelessWidget {
+  const _ReceiptImageViewer({required this.bytes});
+
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: scheme.surfaceContainerHighest,
+      appBar: AppBar(
+        title: const Text('صورة الفاتورة'),
+      ),
+      body: InteractiveViewer(
+        maxScale: 5,
+        child: Center(
+          child: Image.memory(bytes, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+}
 
 class _Flag extends StatelessWidget {
   const _Flag({required this.text, required this.color, this.fill});
@@ -1371,12 +1482,14 @@ class _UnlinkedNote extends StatelessWidget {
 class _Totals extends StatelessWidget {
   const _Totals({
     required this.subtotal,
+    required this.discount,
     required this.tax,
     required this.total,
     required this.mismatch,
   });
 
   final double subtotal;
+  final double discount;
   final double? tax;
   final double total;
   final bool mismatch;
@@ -1421,6 +1534,30 @@ class _Totals extends StatelessWidget {
               ),
             ],
           ),
+          if (discount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.s6),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    'الخصم',
+                    style: TextStyle(
+                      fontSize: AppFontSize.f12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s6),
+                  Text(
+                    AppFormatters.money(discount),
+                    style: TextStyle(
+                      fontSize: AppFontSize.f12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (mismatch)
             const Padding(
               padding: EdgeInsets.only(top: AppSpacing.s6),
