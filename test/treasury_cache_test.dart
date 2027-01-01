@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/features/cash/data/treasury_cache.dart';
 import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
-import 'package:hesabi/features/cash/presentation/widgets/data_as_of_banner.dart';
+import 'package:hesabi/shared/widgets/data_as_of_banner.dart';
 
 void main() {
   group('تخزين الخزنة', () {

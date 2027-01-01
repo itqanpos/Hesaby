@@ -1,9 +1,9 @@
-// lib/features/cash/presentation/widgets/data_as_of_banner.dart
+// lib/shared/widgets/data_as_of_banner.dart
 
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
-import '../../../../core/utils/formatters.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
 
 /// سطر صغير بيقول البيانات اللي على الشاشة من إمتى.
 ///

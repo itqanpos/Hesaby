@@ -6,6 +6,7 @@ import '../../../../shared/navigation/app_back.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
@@ -47,7 +48,12 @@ class ReportPageScaffold extends ConsumerWidget {
     this.onBack,
     this.showPeriod = true,
     this.layout = ReportLayout.tables,
+    this.banner,
   });
+
+  /// سطر فوق التقرير في الشكلين (موبايل وديسكتوب) — «بيانات آخر تحديث» لما
+  /// الأرقام جاية من الجهاز.
+  final Widget? banner;
 
   final String title;
   final ReportPeriod period;
@@ -158,6 +164,16 @@ class ReportPageScaffold extends ConsumerWidget {
               ],
             ),
           ),
+          if (banner != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s0,
+                AppSpacing.s16,
+                AppSpacing.s4,
+              ),
+              child: banner,
+            ),
           Expanded(child: _buildBody(context)),
         ],
       ),
@@ -188,6 +204,7 @@ class ReportPageScaffold extends ConsumerWidget {
         hints: desktopHints,
         showPeriod: showPeriod,
         layout: layout,
+        banner: banner,
       ),
     );
   }

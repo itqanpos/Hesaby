@@ -199,6 +199,10 @@ class DashboardRepository {
     required int outOfStockCount,
     required List<LowStockRow> lowStock,
     bool lowStockKnown = true,
+    /// وقت الداتا. `null` = السحب ده لسه حاصل دلوقتي؛ لو الشاشة بتعرض نسخة
+    /// محفوظة على الجهاز، بيتحط وقت حفظها عشان السطر ما يقولش «آخر تحديث»
+    /// والوقت الحالي.
+    DateTime? updatedAt,
   }) {
     final List<Map<String, dynamic>> current = raw.current;
     final List<Map<String, dynamic>> previous = raw.previous;
@@ -374,7 +378,7 @@ class DashboardRepository {
       collectedTotal: effectiveCollected,
       creditTotal: periodCredit,
       lowStock: lowStock,
-      updatedAt: DateTime.now(),
+      updatedAt: updatedAt ?? DateTime.now(),
       dailyInvoiceCounts: serverDailyCounts ?? dailyInvoiceCounts,
     );
   }

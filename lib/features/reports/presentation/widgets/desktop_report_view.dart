@@ -41,7 +41,11 @@ class DesktopReportView extends ConsumerStatefulWidget {
     this.errorMessage,
     this.showPeriod = true,
     this.layout = ReportLayout.tables,
+    this.banner,
   });
+
+  /// سطر فوق الجدول — «بيانات آخر تحديث» لما الأرقام جاية من الجهاز.
+  final Widget? banner;
 
   final String title;
 
@@ -316,6 +320,16 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                 ),
               ],
             ),
+            if (widget.banner != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s8,
+                  AppSpacing.s16,
+                  0,
+                ),
+                child: widget.banner,
+              ),
             if (kpis.isNotEmpty) DesktopKpiStrip(items: kpis),
             Expanded(
               child: widget.errorMessage != null

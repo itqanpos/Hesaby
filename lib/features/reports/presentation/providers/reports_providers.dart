@@ -20,7 +20,10 @@ import '../../../settings/domain/entities/user_profile.dart';
 import '../../../settings/presentation/providers/user_profile_providers.dart';
 import '../../../suppliers/domain/entities/supplier.dart';
 import '../../../suppliers/presentation/providers/supplier_providers.dart';
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
 import '../../data/datasources/reports_remote_datasource.dart';
+import '../../data/reports_cache.dart';
 import '../../data/repositories/reports_repository_impl.dart';
 import '../../domain/entities/aging_reports.dart';
 import '../../domain/entities/financial_reports.dart';
@@ -68,8 +71,12 @@ Map<String, String> _buildUnitNamesByProduct(Ref ref) {
 
 class SalesSummaryNotifier
     extends FamilyAsyncNotifier<SalesSummary, ReportPeriod> {
+  /// وقت النسخة المحفوظة لو الأرقام اللي معروضة جاية من الجهاز، وإلا `null`.
+  DateTime? asOf;
+
   @override
   Future<SalesSummary> build(ReportPeriod period) async {
+    asOf = null;
     final String? companyId = ref.watch(
       companyContextProvider.select(
         (CompanyContextState s) => s.currentCompany?.id,
@@ -78,10 +85,37 @@ class SalesSummaryNotifier
     if (companyId == null) {
       return SalesSummary.empty(period);
     }
-    return ref.read(reportsRepositoryProvider).getSalesSummary(
+    final String cachePrefix = salesSummaryCachePrefix(period);
+    try {
+      final SalesSummary fresh =
+          await ref.read(reportsRepositoryProvider).getSalesSummary(
+                companyId: companyId,
+                period: period,
+              );
+      // الحفظ في الخلفية: التقرير بيتعرض من الشبكة من غير ما يستنى القرص.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null) {
+        unawaited(cache.saveList(
+          prefix: cachePrefix,
           companyId: companyId,
-          period: period,
-        );
+          items: <Map<String, Object?>>[encodeSalesSummary(fresh)],
+        ));
+      }
+      return fresh;
+    } on Object {
+      // أوفلاين: آخر نسخة محفوظة لنفس الفترة. ما بنستناش تحميل الكاش — لو
+      // لسه ما اتحمّلش، الخطأ بيطلع زي الأول.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final List<Map<String, dynamic>>? rows = cache?.loadList(
+        prefix: cachePrefix,
+        companyId: companyId,
+      );
+      if (cache == null || rows == null || rows.isEmpty) rethrow;
+      asOf = cache.savedAt(prefix: cachePrefix, companyId: companyId);
+      return decodeSalesSummary(rows.first, period: period);
+    }
   }
 
   Future<void> refresh() async {
@@ -94,6 +128,13 @@ final salesSummaryProvider = AsyncNotifierProvider.family<
     SalesSummaryNotifier, SalesSummary, ReportPeriod>(
   SalesSummaryNotifier.new,
 );
+
+/// وقت آخر نسخة محفوظة اللي الشاشة بتعرضها — `null` يعني الأرقام حيّة.
+///
+/// بيتقرا من النوتيفاير بعد ما الحالة تبقى `data`، عشان الشاشة تعرض
+/// «بيانات آخر تحديث» وقت ما الأرقام جاية من الجهاز بس.
+DateTime? salesSummaryAsOf(WidgetRef ref, ReportPeriod period) =>
+    ref.watch(salesSummaryProvider(period).notifier).asOf;
 
 // ============================================================================
 // Top products

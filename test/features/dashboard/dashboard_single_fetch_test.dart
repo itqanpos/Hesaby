@@ -58,6 +58,7 @@ class _CountingRepository implements DashboardRepository {
     required int outOfStockCount,
     required List<LowStockRow> lowStock,
     bool lowStockKnown = true,
+    DateTime? updatedAt,
   }) =>
       DashboardSnapshot.empty(period);
 

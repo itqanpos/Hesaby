@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/app/theme/app_colors.dart';
 import 'package:hesabi/app/theme/app_theme.dart';
-import 'package:hesabi/features/cash/presentation/widgets/data_as_of_banner.dart';
+import 'package:hesabi/shared/widgets/data_as_of_banner.dart';
 
 import 'golden_harness.dart';
 

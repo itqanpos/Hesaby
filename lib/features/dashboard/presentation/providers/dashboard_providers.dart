@@ -1,9 +1,13 @@
 // lib/features/dashboard/presentation/providers/dashboard_providers.dart
 
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/domain/entities/company_member.dart';
@@ -17,6 +21,7 @@ import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
+import '../../data/dashboard_cache.dart';
 import '../../data/dashboard_repository.dart';
 import '../../domain/entities/dashboard_models.dart';
 
@@ -104,8 +109,19 @@ final Provider<DashboardRepository> dashboardRepositoryProvider =
 /// واحد فيهم بيعدي من «بيحمّل» لـ«داتا» فبيعيد تشغيل السحب — ٧ تنفيذات في
 /// أول رسم، وكل تنفيذ ٧ طلبات (٤ على `sales` + `dashboard_totals` +
 /// `sale_payments` + `sale_items`) = ٢٨ طلب على `sales` لوحدها.
-final FutureProvider<DashboardRawData?> dashboardSalesProvider =
-    FutureProvider<DashboardRawData?>((ref) async {
+/// نتيجة السحب: الداتا الخام، ومعاها وقت النسخة المحفوظة لو جت من الجهاز.
+///
+/// `asOf` فاضي = قراءة حيّة من الشبكة. لو فيها وقت، يبقى ده وقت آخر نسخة
+/// محفوظة والشاشة لازم تقول كده بدل ما تكتب «آخر تحديث» بالوقت الحالي.
+class DashboardSalesData {
+  const DashboardSalesData({required this.raw, this.asOf});
+
+  final DashboardRawData raw;
+  final DateTime? asOf;
+}
+
+final FutureProvider<DashboardSalesData?> dashboardSalesProvider =
+    FutureProvider<DashboardSalesData?>((ref) async {
   final String? companyId = ref.watch(
     companyContextProvider.select(
       (CompanyContextState s) => s.currentCompany?.id,
@@ -130,15 +146,50 @@ final FutureProvider<DashboardRawData?> dashboardSalesProvider =
     }
   }
 
-  return ref.read(dashboardRepositoryProvider).loadSales(
+  final String cachePrefix = dashboardCachePrefixFor(
+    period: filter.period.type,
+    branchId: filter.branchId,
+    cashierUserId: filter.cashierUserId,
+  );
+
+  try {
+    final DashboardRawData fresh =
+        await ref.read(dashboardRepositoryProvider).loadSales(
+              companyId: companyId,
+              period: filter.period,
+              branchId: filter.branchId,
+              cashierUserId: filter.cashierUserId,
+              cashierName: cashierName,
+              currentUserId: currentMember?.userId,
+              currentUserName: currentMember?.displayName,
+            );
+    // الحفظ في الخلفية: الشاشة ما بتستناش التخزين المحلي عشان تعرض الأرقام.
+    final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
+    if (cache != null) {
+      unawaited(cache.saveList(
+        prefix: cachePrefix,
         companyId: companyId,
-        period: filter.period,
-        branchId: filter.branchId,
-        cashierUserId: filter.cashierUserId,
-        cashierName: cashierName,
-        currentUserId: currentMember?.userId,
-        currentUserName: currentMember?.displayName,
-      );
+        items: <Map<String, Object?>>[encodeDashboardRaw(fresh)],
+      ));
+    }
+    return DashboardSalesData(raw: fresh);
+  } on Object {
+    // الشبكة قطعت: آخر نسخة محفوظة لنفس الفلتر، بوقتها.
+    //
+    // **ما بنستناش** `jsonLocalCacheProvider.future`: الاستنى عليه بيسيب
+    // Timer شغّال في اختبارات الواجهة. لو الكاش لسه ما اتحمّلش، الخطأ بيطلع
+    // زي الأول — «مفيش أرقام» أصدق من أرقام مخترعة.
+    final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
+    final List<Map<String, dynamic>>? rows = cache?.loadList(
+      prefix: cachePrefix,
+      companyId: companyId,
+    );
+    if (cache == null || rows == null || rows.isEmpty) rethrow;
+    return DashboardSalesData(
+      raw: decodeDashboardRaw(rows.first),
+      asOf: cache.savedAt(prefix: cachePrefix, companyId: companyId),
+    );
+  }
 });
 
 /// كل أرقام الشاشة في لقطة واحدة.
@@ -149,7 +200,9 @@ final FutureProvider<DashboardRawData?> dashboardSalesProvider =
 final FutureProvider<DashboardSnapshot> dashboardDataProvider =
     FutureProvider<DashboardSnapshot>((ref) async {
   final DashboardFilter filter = ref.watch(dashboardFilterProvider);
-  final DashboardRawData? raw = await ref.watch(dashboardSalesProvider.future);
+  final DashboardSalesData? data =
+      await ref.watch(dashboardSalesProvider.future);
+  final DashboardRawData? raw = data?.raw;
   if (raw == null) {
     return DashboardSnapshot.empty(filter.period);
   }
@@ -168,6 +221,8 @@ final FutureProvider<DashboardSnapshot> dashboardDataProvider =
   return ref.read(dashboardRepositoryProvider).compose(
         raw: raw,
         period: filter.period,
+        // أوفلاين: وقت النسخة المحفوظة هو «آخر تحديث»، مش دلوقتي.
+        updatedAt: data?.asOf,
         productNames: <String, String>{
           for (final Product p in products) p.id: p.name,
         },

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/data_as_of_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
@@ -175,6 +176,8 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
       title: 'ملخص المبيعات',
+      // أوفلاين: الأرقام من آخر نسخة محفوظة، والسطر بيقول من إمتى.
+      banner: DataAsOfBanner(asOf: salesSummaryAsOf(ref, period)),
       period: period,
       onPeriodChanged: _changePeriod,
       isLoading: summaryAsync.isLoading,
