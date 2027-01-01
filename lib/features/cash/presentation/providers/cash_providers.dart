@@ -15,6 +15,9 @@ import '../../../companies/presentation/providers/members_providers.dart';
 // ✅ تم حذف استيراد company_context_state.dart
 import '../../data/datasources/cash_remote_datasource.dart';
 import '../../data/repositories/cash_repository_impl.dart';
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
+import '../../data/treasury_cache.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/shift_totals.dart';
 import '../../domain/entities/cash_report_entities.dart';
@@ -138,13 +141,63 @@ class CashAccountsNotifier extends AsyncNotifier<List<CashAccount>> {
 ///
 /// الشاشة كانت بتعرض «حسابات» نقدية بدل الخزائن، فعهدة المندوب مكانت
 /// موجودة أصلًا. الرصيد هنا محسوب من حركات حساب كل خزنة (وارد − منصرف).
+/// خزنة الشركة — بقراءة من الجهاز لما النت يقطع.
+///
+/// قراءة ناجحة بتتحفظ على الجهاز، وقراءة فاشلة بترجع آخر نسخة. لو مفيش نسخة
+/// الخطأ بيطلع زي الأول: «مفيش رقم» أصدق من رقم مخترع.
 final FutureProvider<List<TreasuryBalance>> treasuryBalancesProvider =
     FutureProvider<List<TreasuryBalance>>((Ref ref) async {
   final String? companyId = ref.watch(
     companyContextProvider.select((s) => s.currentCompany?.id),
   );
   if (companyId == null) return _pendingUntilCompany<List<TreasuryBalance>>();
-  return ref.read(cashRepositoryProvider).getTreasuryBalances(companyId);
+
+  // الكاش مابيعطّلش الرقم: القراءة الحيّة الأول، والحفظ في الخلفية. الانتظار
+  // على تخزين محلي قبل ما نعرض الرصيد كان بيبطّئ الشاشة (وفي الاختبارات
+  // بيعلّقها) من غير أي فايدة.
+  try {
+    final List<TreasuryBalance> fresh =
+        await ref.read(cashRepositoryProvider).getTreasuryBalances(companyId);
+    final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
+    if (cache != null) {
+      unawaited(cache.saveList(
+        prefix: treasuryCachePrefix,
+        companyId: companyId,
+        items: encodeTreasuryBalances(fresh),
+      ));
+    }
+    return fresh;
+  } on Object {
+    // الشبكة قطعت: بنقرا آخر نسخة محفوظة، بسقف زمني عشان ما نعلّقش الشاشة
+    // لو التخزين نفسه مش جاهز.
+    JsonLocalCache? cache;
+    try {
+      cache = await ref
+          .read(jsonLocalCacheProvider.future)
+          .timeout(const Duration(seconds: 1));
+    } on Object {
+      cache = null;
+    }
+    final List<Map<String, dynamic>>? rows =
+        cache?.loadList(prefix: treasuryCachePrefix, companyId: companyId);
+    if (rows == null) rethrow;
+    return decodeTreasuryBalances(rows);
+  }
+});
+
+/// وقت آخر نسخة محفوظة من الخزنة — للبانر «بيانات آخر تحديث».
+final FutureProvider<DateTime?> treasuryDataAsOfProvider =
+    FutureProvider<DateTime?>((Ref ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select((s) => s.currentCompany?.id),
+  );
+  if (companyId == null) return null;
+  try {
+    final JsonLocalCache cache = await ref.watch(jsonLocalCacheProvider.future);
+    return cache.savedAt(prefix: treasuryCachePrefix, companyId: companyId);
+  } on Object {
+    return null;
+  }
 });
 
 final cashAccountsProvider = AsyncNotifierProvider<CashAccountsNotifier, List<CashAccount>>(CashAccountsNotifier.new);

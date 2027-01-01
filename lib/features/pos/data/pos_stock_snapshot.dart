@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/pos/data/pos_stock_snapshot.dart
 //
 // رصيد نقطة البيع اللي على الجهاز — الأساس اللي حارس «ممنوع البيع أكتر من
@@ -28,17 +30,13 @@ const String _prefix = 'pos_stock';
 final FutureProviderFamily<Map<String, double>?, String>
     posStockSnapshotProvider =
     FutureProvider.family<Map<String, double>?, String>((ref, branchId) async {
-  JsonLocalCache? cache;
-  try {
-    cache = await ref.watch(jsonLocalCacheProvider.future);
-  } on Object {
-    cache = null;
-  }
-
+  // الرصيد الحيّ الأول والحفظ في الخلفية: التخزين المحلي مايعطّلش إضافة صنف
+  // للسلة.
   try {
     final Map<String, double> fresh = await _fetchPosStock(ref, branchId);
+    final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
     if (cache != null) {
-      await cache.saveList(
+      unawaited(cache.saveList(
         prefix: _prefix,
         companyId: branchId,
         items: <Map<String, Object?>>[
@@ -48,10 +46,18 @@ final FutureProviderFamily<Map<String, double>?, String>
               'quantity': entry.value,
             },
         ],
-      );
+      ));
     }
     return fresh;
   } on Object {
+    JsonLocalCache? cache;
+    try {
+      cache = await ref
+          .read(jsonLocalCacheProvider.future)
+          .timeout(const Duration(seconds: 1));
+    } on Object {
+      cache = null;
+    }
     final List<Map<String, dynamic>>? rows =
         cache?.loadList(prefix: _prefix, companyId: branchId);
     if (rows == null) return null;

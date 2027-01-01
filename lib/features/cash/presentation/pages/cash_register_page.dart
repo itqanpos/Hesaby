@@ -26,6 +26,7 @@ import '../../domain/entities/cash_entities.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
+import '../widgets/data_as_of_banner.dart';
 import '../widgets/add_cash_transaction_sheet.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
@@ -234,6 +235,9 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(top: 12, bottom: 32),
               children: [
+                DataAsOfBanner(
+                  asOf: ref.watch(treasuryDataAsOfProvider).valueOrNull,
+                ),
                 if (shiftPending)
                   // لسه بنسأل: مفيش كارت «لا توجد وردية» ولا «مفتوحة» —
                   // الحالة نفسها هي اللي مش معروفة.
