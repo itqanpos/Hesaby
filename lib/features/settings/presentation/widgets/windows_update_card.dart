@@ -4,6 +4,8 @@
 // إصدار منشور، ولو فيه أحدث بينزّله ويستبدل التطبيق ويعيد فتحه.
 
 import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/update/app_release.dart';
@@ -69,7 +71,7 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
         ref.watch(windowsUpdateProvider).valueOrNull ?? const UpdateState();
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
@@ -81,7 +83,7 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
           Row(
             children: <Widget>[
               Icon(Icons.system_update_alt, size: 20, color: scheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 'تحديث التطبيق',
                 style: theme.textTheme.titleSmall
@@ -91,7 +93,7 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
               AppVersionText(style: theme.textTheme.bodySmall),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           if (update.installing) ...<Widget>[
             Row(
               children: <Widget>[
@@ -108,7 +110,7 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
@@ -123,14 +125,14 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             if (update.release!.notes != null) ...<Widget>[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 update.release!.notes!,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             AppButton(
               label: 'تحديث الآن',
               icon: Icons.download_outlined,
@@ -148,7 +150,7 @@ class _WindowsUpdateCardState extends ConsumerState<WindowsUpdateCard> {
                     : scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             AppButton(
               label: update.error != null ? 'إعادة المحاولة' : 'تحقق من التحديثات',
               variant: AppButtonVariant.outline,
