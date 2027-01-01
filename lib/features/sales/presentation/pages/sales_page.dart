@@ -30,11 +30,13 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/pending_sale_row.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
+import '../widgets/pending_sales_banner.dart';
 import '../widgets/sales_kpi_row.dart';
 import 'sales_desktop_view.dart';
 import '../../../../shared/utils/server_error_message.dart';
@@ -255,6 +257,21 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     showAppMessage(context, message);
   }
 
+  /// الديسكتوب بيرجّع جدول بارتفاع كامل، فالبانر بيتحط فوقه في عمود.
+  Widget _withPendingSales(Widget view, List<PendingSaleRow> rows) {
+    if (rows.isEmpty) return view;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+          child: PendingSalesBanner(rows: rows),
+        ),
+        Expanded(child: view),
+      ],
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------------
@@ -265,6 +282,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     final String? branchId = contextState.currentBranch?.id;
 
     final AsyncValue<List<Sale>> salesAsync = ref.watch(salesProvider);
+    // بيع لسه على الجهاز: بيتعرض فوق القايمة عشان الكاشير ما يفتكرش إنه ضاع.
+    final List<PendingSaleRow> pendingSales = ref.watch(pendingSalesProvider);
     final AsyncValue<List<Customer>> customersAsync =
         ref.watch(customersProvider);
     final Map<String, String> sellerNames = ref.watch(saleSellerNamesProvider);
@@ -342,7 +361,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
             final String? companyId = contextState.currentCompany?.id;
             final AsyncValue<SalesMoneyMaps> moneyMapsAsync =
                 ref.watch(salesMoneyMapsProvider);
-            return SalesDesktopView(
+            return _withPendingSales(
+              SalesDesktopView(
               emptyMessage: _searchQuery.trim().isNotEmpty
                   ? 'مفيش نتائج للبحث'
                   : (_filter.isNotEmpty
@@ -428,12 +448,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   ),
                 );
               },
+              ),
+              pendingSales,
             );
           }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (pendingSales.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(
+                      top: AppSpacing.s8, bottom: AppSpacing.s8),
+                  child: PendingSalesBanner(rows: pendingSales),
+                ),
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s8),
                 child: SalesKpiRow(

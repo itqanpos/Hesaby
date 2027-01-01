@@ -10,6 +10,8 @@ import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/operation_queue.dart';
+import '../../../../core/network/operation_queue_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -26,6 +28,7 @@ import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/customer_statement.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/pending_sale_row.dart';
 import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
@@ -1281,4 +1284,26 @@ final FutureProvider<SalesMoneyMaps> salesMoneyMapsProvider =
   ]);
 
   return SalesMoneyMaps(paid: results[0], returns: results[1]);
+});
+
+/// صفوف البيع اللي لسه على الجهاز (في طابور العمليات) للشركة الحالية.
+///
+/// قايمة «فواتير البيع» بتقرا من السيرفر وكاشه، فمن غير ده البيعة الأوفلاين
+/// مالهاش أي أثر ظاهر لحد ما تتزامن — والكاشير يفتكرها ضاعت ويعيدها.
+/// الصفوف دي للعرض بس: السجل الحقيقي هو عملية الطابور نفسها.
+final Provider<List<PendingSaleRow>> pendingSalesProvider =
+    Provider<List<PendingSaleRow>>((Ref ref) {
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState state) => state.currentCompany?.id,
+    ),
+  );
+  if (companyId == null) return const <PendingSaleRow>[];
+
+  // الطابور نفسه كائن ثابت، فالتغيّر بيوصل من رقم النسخة.
+  ref.watch(operationQueueRevisionProvider);
+  final OperationQueue? queue = ref.watch(operationQueueProvider).valueOrNull;
+  if (queue == null) return const <PendingSaleRow>[];
+
+  return pendingSaleRows(queue.forCompany(companyId), companyId: companyId);
 });
