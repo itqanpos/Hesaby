@@ -6,6 +6,33 @@
 
 ## ١) فين البيانات المحلية
 
+**على الويب:** الطابور والكاشات في IndexedDB (مخزن `hesabi_local`، النصوص في
+`blobs` والأحجام في `sizes`) — شوف `lib/core/storage/indexed_db_blob_store.dart`.
+السبب: localStorage سقفه خمس ميجا لكل موقع، وأول ما يوصلها الكتابة بترمي
+`QuotaExceededError` والبيعة بتضيع. **على الموبايل والديسكتوب:** لسه
+`SharedPreferences` زي ما هو.
+
+المفاتيح **نفسها** في المكانين، فالطابور والكاشات مابيعرفوش الفرق:
+
+| المخزن | المفتاح | الشكل |
+|---|---|---|
+| طابور العمليات الأوفلاين | `hesabi.offline.queue.v1` | `{"version": 1, "operations": [...]}` |
+| كاش المنتجات/العملاء | `hesabi.cache.<prefix>.<companyId>` | `{"v": 1, "saved_at": ..., "items": [...]}` |
+| كاش قايمة الفواتير | `hesabi.sales.cache.v1.<companyId>` | `{"version": 1, "sales": [...]}` |
+
+الترحيل من localStorage لـIndexedDB بيحصل مرة واحدة عند الفتح:
+`LegacyLocalStorageMigration` بينسخ المفاتيح اللي فوق، بيتأكد إنها اتقرت
+صح، وبعد كده بيمسحها من القديم ويكتب العلامة
+`hesabi.storage.idb_migrated.v1`. لو أي خطوة فشلت، القديم بيفضل مكانه
+والترحيل بيتكرر في الفتحة الجاية (نفس قاعدة «الفشل مايمسحش» اللي تحت).
+
+**سقف المساحة:** `StorageLimits.offlineLimitBytes` = ١٦ ميجا. عند ٧٥% بيظهر
+تنبيه في شريط الحالة، وعند السقف الكتابة بترمي `LocalStorageFullException`
+والطابور بيرجّع حالته زي ما كانت (مفيش عملية بتضيع ومفيش عملية بتتحسب كإنها
+اتحفظت). الرسالة بتظهر للكاشير في `OfflineBanner`.
+
+### الشكل القديم (SharedPreferences) — للرجوع
+
 كلها في `SharedPreferences`، كل مخزن تحت مفتاحه:
 
 | المخزن | المفتاح | الشكل |

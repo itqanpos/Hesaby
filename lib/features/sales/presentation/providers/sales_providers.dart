@@ -5,7 +5,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/storage/local_blob_store.dart';
+import '../../../../core/storage/local_blob_store_provider.dart';
 import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
@@ -102,8 +103,9 @@ final salesServedFromCacheProvider = StateProvider<bool>((ref) => false);
 final FutureProvider<SalesCacheService?> salesCacheServiceProvider =
     FutureProvider<SalesCacheService?>((Ref ref) async {
   try {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    return SalesCacheService(prefs);
+    final LocalBlobStore store =
+        await ref.watch(localBlobStoreProvider.future);
+    return SalesCacheService(store);
   } on Object catch (error, stackTrace) {
     AppLogger.error(
         'salesCacheServiceProvider: init failed.', error, stackTrace);

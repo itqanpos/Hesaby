@@ -2,34 +2,62 @@
 
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../storage/local_blob_store.dart';
 import '../utils/logger.dart';
 
-/// Generic JSON-based local cache backed by [SharedPreferences].
+/// Generic JSON-based local cache backed by [LocalBlobStore].
+///
+/// **القراءة متزامنة عن قصد.** المستودعات (المنتجات والعملاء) بتقرا الكاش
+/// جوه مسار الفشل من غير `await`، فلو خليها `Future` كان كل استدعاء محتاج
+/// تعديل. عشان كده المحتوى بيتقرا مرة واحدة في [load] وبيقعد في الذاكرة
+/// (`_mirror`)، والكتابة بتمشي على المخزن والذاكرة مع بعض.
+///
+/// المخزن نفسه على الويب هو IndexedDB (سقف أكبر بكتير من خمس ميجا
+/// localStorage) — شوف `local_blob_store_provider.dart`.
 class JsonLocalCache {
-  const JsonLocalCache(this._prefs);
+  JsonLocalCache(this._store);
 
-  final SharedPreferences _prefs;
+  final LocalBlobStore _store;
+
+  /// نسخة القراءة السريعة. أي مفتاح اتكتب بيتحط هنا قبل ما يتكتب في المخزن.
+  final Map<String, String> _mirror = <String, String>{};
+
+  bool _loaded = false;
 
   static const int _schemaVersion = 1;
+  static const String _keyPrefix = 'hesabi.cache.';
 
-  String _key(String prefix, String companyId) =>
-      'hesabi.cache.$prefix.$companyId';
+  String _key(String prefix, String companyId) => '$_keyPrefix$prefix.$companyId';
+
+  /// بيحمّل كل مفاتيح الكاش من المخزن مرة واحدة. لازم يتنادى قبل أول قراءة.
+  Future<void> load() async {
+    if (_loaded) return;
+    await _store.open();
+    for (final String key in await _store.keys()) {
+      if (!key.startsWith(_keyPrefix)) continue;
+      final String? value = await _store.read(key);
+      if (value != null) _mirror[key] = value;
+    }
+    _loaded = true;
+  }
 
   Future<void> saveList({
     required String prefix,
     required String companyId,
     required List<Map<String, Object?>> items,
   }) async {
+    final String key = _key(prefix, companyId);
     try {
       final String encoded = jsonEncode(<String, Object?>{
         'v': _schemaVersion,
         'saved_at': DateTime.now().toUtc().toIso8601String(),
         'items': items,
       });
-      await _prefs.setString(_key(prefix, companyId), encoded);
+      _mirror[key] = encoded;
+      await _store.write(key, encoded);
     } on Object catch (error) {
+      // الكاش مش بيانات: فشل الحفظ مايوقفش الشاشة، والنسخة اللي في الذاكرة
+      // بتفضل صالحة للجلسة الحالية.
       AppLogger.warning(
         'JsonLocalCache: save failed for $prefix/$companyId: $error',
       );
@@ -41,7 +69,7 @@ class JsonLocalCache {
     required String companyId,
   }) {
     try {
-      final String? raw = _prefs.getString(_key(prefix, companyId));
+      final String? raw = _mirror[_key(prefix, companyId)];
       if (raw == null || raw.isEmpty) return null;
 
       final Object? decoded = jsonDecode(raw);
@@ -68,7 +96,7 @@ class JsonLocalCache {
     required String companyId,
   }) {
     try {
-      final String? raw = _prefs.getString(_key(prefix, companyId));
+      final String? raw = _mirror[_key(prefix, companyId)];
       if (raw == null) return null;
       final Object? decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
@@ -84,16 +112,19 @@ class JsonLocalCache {
     required String prefix,
     required String companyId,
   }) async {
-    await _prefs.remove(_key(prefix, companyId));
+    final String key = _key(prefix, companyId);
+    _mirror.remove(key);
+    await _store.delete(key);
   }
 
   Future<void> clearAllForCompany(String companyId) async {
     final String suffix = '.$companyId';
-    final Iterable<String> keys = _prefs.getKeys().where(
-      (k) => k.startsWith('hesabi.cache.') && k.endsWith(suffix),
-    );
-    for (final String key in keys.toList()) {
-      await _prefs.remove(key);
+    final List<String> keys = _mirror.keys
+        .where((String k) => k.startsWith(_keyPrefix) && k.endsWith(suffix))
+        .toList(growable: false);
+    for (final String key in keys) {
+      _mirror.remove(key);
+      await _store.delete(key);
     }
   }
 }

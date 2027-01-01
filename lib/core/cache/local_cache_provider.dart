@@ -1,13 +1,16 @@
 // lib/core/cache/local_cache_provider.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/local_blob_store.dart';
+import '../storage/local_blob_store_provider.dart';
 import 'json_local_cache.dart';
 
-/// Provides a ready-to-use [JsonLocalCache].
+/// Provides a ready-to-use [JsonLocalCache] with its mirror already loaded.
 final FutureProvider<JsonLocalCache> jsonLocalCacheProvider =
-    FutureProvider<JsonLocalCache>((ref) async {
-  final SharedPreferences prefs = await SharedPreferences.getInstance();
-  return JsonLocalCache(prefs);
+    FutureProvider<JsonLocalCache>((Ref ref) async {
+  final LocalBlobStore store = await ref.watch(localBlobStoreProvider.future);
+  final JsonLocalCache cache = JsonLocalCache(store);
+  await cache.load();
+  return cache;
 });

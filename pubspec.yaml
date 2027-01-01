@@ -18,6 +18,10 @@ dependencies:
   supabase_flutter: ^2.8.0
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.3
+  # تخزين الطابور والكاشات على الويب في IndexedDB بدل localStorage
+  # (localStorage سقفه خمس ميجا لكل موقع). على الموبايل والديسكتوب لسه
+  # SharedPreferences — شوف lib/core/storage/.
+  idb_shim: ^2.6.1
   google_fonts: ^6.2.1
   intl: ^0.20.3
   logger: ^2.4.0

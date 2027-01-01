@@ -72,3 +72,15 @@
 
 /manifest.json
   Cache-Control: public, max-age=0, must-revalidate
+
+# ملفات الـservice worker. المتصفح بيعمل فحص تحديث للـSW بنفسه، لكن لو
+# الـCDN قدّم نسخة قديمة من الملف، الفحص بيشوف نفس النسخة القديمة ومابيحصلش
+# تحديث. must-revalidate بيضمن إن الفحص بيوصل للسيرفر.
+/firebase-messaging-sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/flutter_service_worker.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/push-worker.js
+  Cache-Control: public, max-age=0, must-revalidate

@@ -2,8 +2,7 @@
 
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../../../../core/storage/local_blob_store.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/sale_entities.dart';
 
@@ -17,9 +16,9 @@ import '../../domain/entities/sale_entities.dart';
 /// Only the fields required to render the list are persisted. The cache is
 /// not a replacement for the database.
 class SalesCacheService {
-  SalesCacheService(this._prefs);
+  SalesCacheService(this._store);
 
-  final SharedPreferences _prefs;
+  final LocalBlobStore _store;
 
   /// Bump when the on-disk shape changes in a backward-incompatible way.
   /// On mismatch the cache is silently ignored (a fresh one is written on
@@ -36,7 +35,7 @@ class SalesCacheService {
         'saved_at': DateTime.now().toUtc().toIso8601String(),
         'sales': sales.map(_saleToJson).toList(growable: false),
       };
-      await _prefs.setString(_key(companyId), jsonEncode(payload));
+      await _store.write(_key(companyId), jsonEncode(payload));
     } on Object catch (error, stackTrace) {
       AppLogger.error(
         'SalesCacheService: save failed.',
@@ -51,7 +50,7 @@ class SalesCacheService {
   /// Returns `null` when no cache exists, when it is corrupt, or when the
   /// schema version does not match.
   Future<List<Sale>?> load(String companyId) async {
-    final String? raw = _prefs.getString(_key(companyId));
+    final String? raw = await _store.read(_key(companyId));
     if (raw == null || raw.isEmpty) return null;
 
     try {
@@ -92,7 +91,7 @@ class SalesCacheService {
 
   /// Clears the cache for [companyId].
   Future<void> clear(String companyId) async {
-    await _prefs.remove(_key(companyId));
+    await _store.delete(_key(companyId));
   }
 
   // ---------------------------------------------------------------------------

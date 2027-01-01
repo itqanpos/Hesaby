@@ -3,16 +3,17 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../storage/local_blob_store.dart';
+import '../storage/storage_pressure.dart';
 import '../utils/logger.dart';
 import 'pending_operation.dart';
 
 /// Persistent FIFO queue of write operations awaiting delivery to the
 /// server.
 ///
-/// Storage: a single JSON blob in [SharedPreferences] under
-/// [_storageKey]. The blob is a small object:
+/// Storage: a single JSON blob in a [LocalBlobStore] under [_storageKey]
+/// (IndexedDB على الويب، SharedPreferences على الموبايل والديسكتوب).
+/// The blob is a small object:
 ///
 /// ```json
 /// { "version": 1, "operations": [ {...}, {...} ] }
@@ -34,9 +35,9 @@ import 'pending_operation.dart';
 /// who is a member of more than one company sees only the operations of
 /// the current tenant.
 class OperationQueue {
-  OperationQueue(this._prefs);
+  OperationQueue(this._store);
 
-  final SharedPreferences _prefs;
+  final LocalBlobStore _store;
 
   /// Bump this when the on-disk shape changes in a way that is not
   /// backward-compatible. On mismatch, the queue is silently dropped.
@@ -100,7 +101,8 @@ class OperationQueue {
   Future<void> load() async {
     if (_loaded) return;
 
-    final String? raw = _prefs.getString(_storageKey);
+    await _store.open();
+    final String? raw = await _store.read(_storageKey);
     if (raw == null || raw.isEmpty) {
       _loaded = true;
       return;
@@ -112,7 +114,7 @@ class OperationQueue {
         AppLogger.warning(
           'OperationQueue: top-level JSON is not a Map — resetting.',
         );
-        await _prefs.remove(_storageKey);
+        await _store.delete(_storageKey);
         _loaded = true;
         return;
       }
@@ -123,7 +125,7 @@ class OperationQueue {
           'OperationQueue: schema version mismatch '
           '(found: $versionRaw, expected: $_schemaVersion) — resetting.',
         );
-        await _prefs.remove(_storageKey);
+        await _store.delete(_storageKey);
         _loaded = true;
         return;
       }
@@ -133,7 +135,7 @@ class OperationQueue {
         AppLogger.warning(
           'OperationQueue: "operations" is not a List — resetting.',
         );
-        await _prefs.remove(_storageKey);
+        await _store.delete(_storageKey);
         _loaded = true;
         return;
       }
@@ -163,7 +165,7 @@ class OperationQueue {
         error,
         stackTrace,
       );
-      await _prefs.remove(_storageKey);
+      await _store.delete(_storageKey);
       _cache.clear();
       _loaded = true;
     }
@@ -214,6 +216,9 @@ class OperationQueue {
         .length;
   }
 
+  /// حالة مساحة التخزين المحلية (بتتغير مع كل كتابة).
+  StoragePressure get storagePressure => _store.pressure;
+
   /// Count of operations marked [PendingOperationStatus.failed] for
   /// [companyId].
   int failedCountForCompany(String companyId) {
@@ -239,13 +244,29 @@ class OperationQueue {
     final int existingIndex = _cache.indexWhere(
       (PendingOperation op) => op.clientUuid == operation.clientUuid,
     );
+    final PendingOperation? previous =
+        existingIndex >= 0 ? _cache[existingIndex] : null;
     if (existingIndex >= 0) {
       _cache[existingIndex] = operation;
     } else {
       _cache.add(operation);
     }
 
-    await _persist();
+    try {
+      await _persist(throwOnError: true);
+    } on Object {
+      // الكتابة فشلت (مساحة المحلية اتملت مثلاً): بنرجّع الذاكرة زي ما كانت
+      // ونرمي للمستدعي. اللي في الطابور مش بيضيع، والجديدة مش بتتحسب كإنها
+      // اتحفظت.
+      if (previous != null) {
+        _cache[existingIndex] = previous;
+      } else {
+        _cache.removeWhere(
+          (PendingOperation op) => op.clientUuid == operation.clientUuid,
+        );
+      }
+      rethrow;
+    }
     _bump();
   }
 
@@ -301,7 +322,7 @@ class OperationQueue {
 
     final bool hadAnything = _cache.isNotEmpty;
     _cache.clear();
-    await _prefs.remove(_storageKey);
+    await _store.delete(_storageKey);
     if (hadAnything) {
       _bump();
     }
@@ -324,14 +345,17 @@ class OperationQueue {
   ///
   /// Uses a small internal lock so that two concurrent callers cannot
   /// interleave disk writes. Only one writer is allowed at a time.
-  Future<void> _persist() {
+  Future<void> _persist({bool throwOnError = false}) {
     final Future<void> previous = _writeLock ?? Future<void>.value();
-    final Future<void> next = previous.then((_) => _writeToDisk());
-    _writeLock = next;
+    final Future<void> next =
+        previous.then((_) => _writeToDisk(throwOnError: throwOnError));
+    // القفل لازم يفضل شغال حتى لو الكتابة فشلت، وإلا كل كتابة بعدها هتفشل
+    // بنفس الخطأ.
+    _writeLock = next.catchError((Object _) {});
     return next;
   }
 
-  Future<void> _writeToDisk() async {
+  Future<void> _writeToDisk({required bool throwOnError}) async {
     try {
       final Map<String, Object?> payload = <String, Object?>{
         'version': _schemaVersion,
@@ -340,13 +364,14 @@ class OperationQueue {
             .toList(growable: false),
       };
       final String encoded = jsonEncode(payload);
-      await _prefs.setString(_storageKey, encoded);
+      await _store.write(_storageKey, encoded);
     } on Object catch (error, stackTrace) {
       AppLogger.error(
         'OperationQueue: persist failed.',
         error,
         stackTrace,
       );
+      if (throwOnError) rethrow;
     }
   }
 }

@@ -140,16 +140,15 @@ jobs:
           # سنة. الاسم الثابت القديم كان بيخلّي 2 ميجا تتحمّل كل فتحة.
           CK_VER="$(flutter --version --machine | jq -r '.engineRevision // .frameworkVersion' | cut -c1-12)"
           echo "CK_VER=$CK_VER" >> "$GITHUB_ENV"
-          # من غير service worker — نفس سبب الـpreview بالظبط.
+          # البناء نفسه بـ`--pwa-strategy=none` رغم إن الإنتاج بقى ليه
+          # service worker: الـSW بتاعنا بيتولّد بعد البناء في خطوة «Build the
+          # offline service worker»، عشان يشوف الأسماء النهائية للباندل
+          # وcanvaskit. الـSW اللي Flutter بيولّده هنا بيفضل بيطلب
+          # `main.dart.js` بعد ما البصمة بتغيّر الاسم، فالـprecache بيفشل.
           #
-          # الـSW بيخزّن `main.dart.js`، وبعد أي نشر العميل بيفضل يشتغل على
-          # النسخة القديمة لحد ما الـSW يتحدّث (غالبًا بعد reload تاني أو
-          # تالت). محمد على تليفونه مش هيعرف إن فيه نسخة جديدة، وهيبعت بلاغات
-          # عن باگات اتصلحت.
-          #
-          # تكلفة الإيقاف: `web/_headers` بتخلي `/assets/*` و`/canvaskit/*`
-          # immutable سنة كاملة، و`main.dart.js` must-revalidate — يعني
-          # الاستخدام العادي بيجيب الملف الجديد بس، والباقي من الكاش.
+          # السبب الأصلي لإيقاف SW Flutter لسه قايم: كان بيخزّن الباندل
+          # ويسيرف النسخة القديمة بعد أي نشر (طارق، ٢٥ ديسمبر). SW بتاعنا
+          # بيحل ده بنسخة كاش = بصمة المحتوى، والتفعيل في الفتحة الجاية.
           flutter build web --release \
             --no-web-resources-cdn \
             --tree-shake-icons \
@@ -167,19 +166,10 @@ jobs:
           mkdir -p "build/web/ck/$CK_VER"
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
-          # `--pwa-strategy=none` بيطلّع `flutter_service_worker.js` فاضي (0 بايت)
-          # مش بيشيله. بنكتب مكانه `web/flutter_service_worker.js` — ستَب
-          # بيلغي أي SW قديم ويمسح الكاش.
-          #
-          # ليه مش بنحذفه: المتصفح اللي زار نسخة قديمة عنده SW مسجّل ومسيطر.
-          # لما الملف يرجع 404، المتصفح **بيفضل** على القديم للأبد ويخدم
-          # الملفات القديمة من الكاش — شاشة تحميل واقفة عند المستخدم مع إن
-          # السيرفر سليم. الستَب بيتحدّث مكانه من أول زيارة.
-          #
-          # مفيش حلقة تحديث: التطبيق مش بيسجّل SW (البوتستراب مالوش
-          # serviceWorkerSettings)، فالملف بيتقرا في فحص التحديث بس.
-          cp web/flutter_service_worker.js build/web/flutter_service_worker.js
-          grep -q "self.registration.unregister" build/web/flutter_service_worker.js
+          # `--pwa-strategy=none` بيطلّع `flutter_service_worker.js` فاضي
+          # (0 بايت). الملف ده بيتبدّل بعدين في خطوة «Build the offline
+          # service worker» بالـSW الحقيقي، بعد البصمة ونسخ canvaskit، عشان
+          # الـprecache يشوف الأسماء النهائية.
 
       - name: Fingerprint the app bundle
         # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
@@ -245,6 +235,72 @@ jobs:
           grep -q "ck/$CK_VER/chromium/canvaskit.wasm" build/web/index.html || {
             echo "index.html does not preload ck/$CK_VER/chromium/canvaskit.wasm"; exit 1; }
 
+      - name: Build the offline service worker
+        # بيولّد `build/web/firebase-messaging-sw.js` من `tool/web_sw/service_worker_template.js`:
+        # precache للـapp shell كله، ونسخة الكاش = بصمة محتوى الملفات.
+        #
+        # ليه هنا مش مع `flutter build web`: الـSW لازم يشوف الأسماء النهائية
+        # (`main.<hash>.dart.js` بعد خطوة البصمة، و`ck/<engine>/` بعد النسخ).
+        # الـSW اللي Flutter بيولّده (`--pwa-strategy=offline-first`) بيتكتب
+        # قبل الخطوتين دول وبيفضل بيطلب `main.dart.js`، فالـprecache بيفشل
+        # والـSW مابيتثبّتش.
+        #
+        # التحديث: النسخة الجديدة بتتحمّل في الخلفية وبتستنى (مفيش
+        # skipWaiting)، وبتتفعّل في الفتحة الجاية — مش وسط شغل الكاشير.
+        #
+        # البريفيو مش بياخد الخطوة دي: هناك الستَب اللي بيلغي التسجيل زي ما
+        # هو، عشان مراجع البريفيو مايشوفش كود قديم من الكاش.
+        run: |
+          dart run tool/build_web_service_worker.dart \
+            --build-dir build/web \
+            --template tool/web_sw/service_worker_template.js \
+            --label "$GITHUB_SHA" \
+            --require-canvaskit
+          test -s build/web/firebase-messaging-sw.js
+          test -s build/web/flutter_service_worker.js
+          grep -q "hesabi-shell-" build/web/firebase-messaging-sw.js || {
+            echo "the service worker has no cache name"; exit 1; }
+          grep -q "main.$JS_HASH.dart.js" build/web/firebase-messaging-sw.js || {
+            echo "the service worker does not precache main.$JS_HASH.dart.js"; exit 1; }
+          grep -q "ck/$CK_VER/chromium/canvaskit.wasm" build/web/firebase-messaging-sw.js || {
+            echo "the service worker does not precache ck/$CK_VER/chromium/canvaskit.wasm"; exit 1; }
+          grep -q "push-worker.js" build/web/firebase-messaging-sw.js || {
+            echo "the service worker does not load the push handler"; exit 1; }
+
+          # التسجيل: من غير السطور دي التطبيق بيفتح أوفلاين بس لو المستخدم
+          # فعّل الإشعارات (push_service.dart هو اللي بيسجّل الملف، وبيسجّله
+          # بعد تسجيل الدخول). الـSW لازم يتسجّل من أول فتحة.
+          python3 - <<'PYEOF'
+          path = 'build/web/index.html'
+          html = open(path, encoding='utf8').read()
+          snippet = '''  <script>
+            // الـservice worker بيتسجّل من هنا عشان التطبيق يفتح أوفلاين حتى
+            // لو المستخدم مافتحش الإشعارات. push_service.dart بيسجّل نفس
+            // الملف بعد كده، ونفس الملف ونفس النطاق مش بيتسجّلوا مرتين.
+            if ('serviceWorker' in navigator) {
+              window.addEventListener('load', function () {
+                navigator.serviceWorker
+                  .register('firebase-messaging-sw.js', { scope: './' })
+                  .catch(function (error) {
+                    console.warn('[sw] registration failed', error);
+                  });
+              });
+            }
+          </script>
+          '''
+          if '</body>' not in html:
+              raise SystemExit('index.html has no </body>')
+          if 'firebase-messaging-sw.js' in html:
+              print('index.html already registers the service worker')
+          else:
+              html = html.replace('</body>', snippet + '</body>', 1)
+              open(path, 'w', encoding='utf8').write(html)
+          PYEOF
+          grep -q "firebase-messaging-sw.js" build/web/index.html || {
+            echo "index.html does not register the service worker"; exit 1; }
+          grep -q "serviceWorker" build/web/index.html || {
+            echo "index.html does not register the service worker"; exit 1; }
+
       - name: Add SPA fallback
         # Cloudflare Pages serves a file when the path matches one, and falls
         # back to /index.html for everything else, so a deep link such as
@@ -270,6 +326,10 @@ jobs:
           grep -q "main.$JS_HASH.dart.js" build/web/_headers || {
             echo "_headers has no immutable rule for main.$JS_HASH.dart.js"; exit 1; }
           test -f build/web/_redirects || { echo "build/web/_redirects is missing"; exit 1; }
+          test -s build/web/firebase-messaging-sw.js || {
+            echo "the offline service worker is missing"; exit 1; }
+          grep -q "serviceWorker" build/web/index.html || {
+            echo "index.html does not register the offline service worker"; exit 1; }
           grep -q '<base href="/">' build/web/index.html || { echo "index.html is not built for the domain root"; exit 1; }
           # محرك الرسم: لو canvaskit مش في المخرج، الصفحة بتفضل فاضية رغم إن
           # main.dart.js بيرجع 200. الفحص هنا بيمنع نشر بيئة مش قادرة ترسم.

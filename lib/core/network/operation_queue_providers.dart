@@ -1,8 +1,9 @@
 // lib/core/network/operation_queue_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/local_blob_store.dart';
+import '../storage/local_blob_store_provider.dart';
 import '../utils/logger.dart';
 import 'operation_queue.dart';
 import 'pending_operation.dart';
@@ -21,15 +22,17 @@ class OperationQueueNotifier extends AsyncNotifier<OperationQueue> {
       _isDisposed = true;
     });
 
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    // المخزن بيختلف حسب المنصة: IndexedDB على الويب وSharedPreferences
+    // على الموبايل والديسكتوب. الطابور نفسه مابيعرفش الفرق.
+    final LocalBlobStore store = await ref.watch(localBlobStoreProvider.future);
+    final OperationQueue queue = OperationQueue(store);
     if (_isDisposed) {
       // The provider was disposed while we were loading. Return a fresh
       // (unloaded) queue so the type contract holds; no consumer will
       // read it.
-      return OperationQueue(prefs);
+      return queue;
     }
 
-    final OperationQueue queue = OperationQueue(prefs);
     await queue.load();
 
     if (_isDisposed) {
