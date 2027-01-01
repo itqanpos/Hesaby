@@ -845,6 +845,19 @@ jobs:
       # الملف المحلي في نفس الـjob، ومحدش بينزّل الآرتيفاكت (مفيش
       # download-artifact في أي وركفلو). الرفع كان بيستهلك كوتة التخزين ويوقف
       # البناء كله لما الكوتة تتملي (run 52494379329).
+      #
+      # استثناء (٢ يناير ٢٠٢٧): بناءات الفروع (مش main) مابتنشرش على أي
+      # release، فمفيش طريقة تنزّل الـAPK منها أصلاً. الريبو بقى عام
+      # ودقايق/تخزين Actions على الريبو العام مجانية، فالرفع هنا للفروع بس
+      # عشان التجربة (زي فروع الأوفلاين).
+      - name: Upload the APK as an artifact (branch builds)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hesabi-apk-build${{ github.run_number }}
+          path: build/apk/hesabi.apk
+          retention-days: 7
+          if-no-files-found: error
 
       # Every release build also goes to Firebase App Distribution, which gives
       # the app a permanent tester install link (appdistribution.firebase.dev)
