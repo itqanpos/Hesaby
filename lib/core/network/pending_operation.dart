@@ -17,6 +17,11 @@ enum PendingOperationType {
   customerPayment,
   supplierPayment,
   expense,
+
+  /// عميل جديد اتسجل على الجهاز. الهوية بتيجي من العميل نفسه (`clientUuid`
+  /// بيدخل كـ`id` للصف)، فالسيرفر بيرفض التكرار بالمفتاح الأساسي بدل ما
+  /// يحتاج عمود `client_uuid` جديد على `customers`.
+  customer,
 }
 
 /// Lifecycle state of a queued operation.

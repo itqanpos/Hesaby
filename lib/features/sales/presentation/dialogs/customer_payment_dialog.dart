@@ -18,6 +18,8 @@ import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/network/network_status_provider.dart';
+import '../../../../core/network/offline_writer.dart';
 import '../../../../core/utils/logger.dart';
 
 /// Opens the customer-payment dialog.
@@ -186,6 +188,18 @@ class _CustomerPaymentSheetState
       cashShiftId = await resolveCashShiftId(ref, at: DateTime.now());
     }
 
+    // أوفلاين: التحصيل بيتحفظ في الطابور بمفتاحه ويتزامن لوحده. الفلوس
+    // اللي الكاشير قبضها مش تتوه لأن النت قطع — ونفس المسار بيستخدم لو
+    // الإرسال فشل بسبب الشبكة وهو متصل.
+    if (!ref.read(isOnlineProvider)) {
+      await _submitOffline(
+        method: _method,
+        reference: reference,
+        notes: notes,
+      );
+      return;
+    }
+
     try {
       await ref.read(customersProvider.notifier).recordPayment(
             customerId: widget.customerId,
@@ -197,6 +211,15 @@ class _CustomerPaymentSheetState
           );
     } on CustomerException catch (error) {
       if (!mounted) {
+        return;
+      }
+      if (error.type == CustomerFailureType.network ||
+          error.type == CustomerFailureType.serverBusy) {
+        await _submitOffline(
+          method: _method,
+          reference: reference,
+          notes: notes,
+        );
         return;
       }
       setState(() {
@@ -235,6 +258,50 @@ class _CustomerPaymentSheetState
     }
     if (!mounted) return;
     Navigator.of(context).pop(updated);
+  }
+
+  /// تحصيل على الجهاز: الطابور بياخد العملية بمفتاح client_uuid، والسيرفر
+  /// بيرفض التكرار بنفس المفتاح.
+  Future<void> _submitOffline({
+    required String method,
+    required String? reference,
+    required String? notes,
+  }) async {
+    final String? clientUuid = await OfflineWriter.enqueueCustomerPayment(
+      ref: ref,
+      customerId: widget.customerId,
+      amount: _inputAmount,
+      method: method,
+      reference: reference,
+      notes: notes,
+    );
+    if (!mounted) return;
+
+    if (clientUuid == null) {
+      setState(() {
+        _isSubmitting = false;
+        _serverFailure = const CustomerException(
+          type: CustomerFailureType.unknown,
+        );
+      });
+      // رسالة عامة: الطابور نفسه مش قادر يستقبل العملية.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر حفظ التحصيل على الجهاز. جرّب تاني.')),
+      );
+      return;
+    }
+
+    // الرصيد على الجهاز مش هيتغيّر قبل المزامنة، فبنقول للكاشير كده صريح
+    // بدل ما يقفل الشاشة ويفتكر إن الرصيد اتحدّث.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'التحصيل اتحفظ على الجهاز (${_inputAmount.toStringAsFixed(2)} ج.م) — '
+          'هيتزامن أول ما النت يرجع، والرصيد هيتحدّث ساعتها.',
+        ),
+      ),
+    );
+    Navigator.of(context).pop();
   }
 
   void _selectMethod(String method) {

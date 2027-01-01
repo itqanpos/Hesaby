@@ -141,6 +141,35 @@ abstract final class OfflineWriter {
     );
   }
 
+  /// عميل جديد اتسجل على الجهاز. بيرجع معرّفه (نفس `clientUuid`) اللي
+  /// الطابور هيبعته للسيرفر — والبيعة اللي بتتبعه بتشاور عليه على طول.
+  static Future<String?> enqueueCustomer({
+    required WidgetRef ref,
+    required String name,
+    String? code,
+    String? phone,
+    String? email,
+    String? address,
+    String? notes,
+    double? creditLimit,
+    String? clientUuid,
+  }) async {
+    return _enqueue(
+      ref: ref,
+      type: PendingOperationType.customer,
+      clientUuid: clientUuid,
+      payload: <String, Object?>{
+        'name': name,
+        'code': code,
+        'phone': phone,
+        'email': email,
+        'address': address,
+        'notes': notes,
+        'credit_limit': creditLimit,
+      },
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Supplier payment
   // ---------------------------------------------------------------------------
@@ -267,6 +296,67 @@ abstract final class OfflineWriter {
   ///
   /// The queue loads once at app start; if it is already available this
   /// returns synchronously without touching disk.
+  /// نفس [enqueueCustomer] بس لـ[Ref] (من داخل مزوّد، مش من شاشة).
+  ///
+  /// `WidgetRef` و`Ref` نوعين مختلفين في Riverpod، ومزوّد العملاء محتاج
+  /// يسجّل العميل أوفلاين بنفسه.
+  static Future<String?> enqueueCustomerFromRef(
+    Ref ref, {
+    required String name,
+    String? code,
+    String? phone,
+    String? email,
+    String? address,
+    String? notes,
+    double? creditLimit,
+    String? clientUuid,
+  }) async {
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) return null;
+
+    final OperationQueue queue;
+    try {
+      queue = await ref.read(operationQueueProvider.future);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'OfflineWriter: failed to resolve the operation queue.',
+        error,
+        stackTrace,
+      );
+      return null;
+    }
+
+    final String uuid = clientUuid ?? newClientUuid();
+    try {
+      await queue.enqueue(
+        PendingOperation(
+          clientUuid: uuid,
+          type: PendingOperationType.customer,
+          companyId: companyId,
+          payload: <String, Object?>{
+            'name': name,
+            'code': code,
+            'phone': phone,
+            'email': email,
+            'address': address,
+            'notes': notes,
+            'credit_limit': creditLimit,
+          },
+          createdAt: DateTime.now(),
+        ),
+      );
+      return uuid;
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'OfflineWriter: enqueue customer failed.',
+        error,
+        stackTrace,
+      );
+      return null;
+    }
+  }
+
   static Future<OperationQueueRef> _resolveQueue(WidgetRef ref) async {
     try {
       final OperationQueue queue =

@@ -346,6 +346,7 @@ class _OperationCard extends StatelessWidget {
         PendingOperationType.customerPayment => 'دفعة عميل',
         PendingOperationType.supplierPayment => 'دفعة مورد',
         PendingOperationType.expense => 'مصروف',
+        PendingOperationType.customer => 'عميل جديد',
       };
 
   IconData get _typeIcon => switch (operation.type) {
@@ -353,6 +354,7 @@ class _OperationCard extends StatelessWidget {
         PendingOperationType.customerPayment => Icons.payments_outlined,
         PendingOperationType.supplierPayment => Icons.local_shipping_outlined,
         PendingOperationType.expense => Icons.money_off,
+        PendingOperationType.customer => Icons.person_add_alt_outlined,
       };
 
   @override

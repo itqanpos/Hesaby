@@ -60,6 +60,8 @@ class SupabaseOperationSender implements PendingOperationSender {
         await _sendSupplierPayment(operation);
       case PendingOperationType.expense:
         await _sendExpense(operation);
+      case PendingOperationType.customer:
+        await _sendCustomer(operation);
     }
   }
 
@@ -114,6 +116,43 @@ class SupabaseOperationSender implements PendingOperationSender {
         'p_payload': op.payload,
       },
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Customer (new)
+  // ---------------------------------------------------------------------------
+
+  /// عميل جديد اتعمل أوفلاين.
+  ///
+  /// الإدخال مش RPC: صف في `customers` بمعرّف اللي التطبيق ولّده. التكرار
+  /// بيترفض بالمفتاح الأساسي (`23505`) — وده معناه إن العملية وصلت قبل كده،
+  /// فبيتعامل كنجاح.
+  Future<void> _sendCustomer(PendingOperation op) async {
+    final Map<String, Object?> payload = op.payload;
+    try {
+      await _client
+          .from('customers')
+          .insert(<String, Object?>{
+            'id': op.clientUuid,
+            'company_id': op.companyId,
+            'name': payload['name'],
+            if (payload['code'] != null) 'code': payload['code'],
+            if (payload['phone'] != null) 'phone': payload['phone'],
+            if (payload['email'] != null) 'email': payload['email'],
+            if (payload['address'] != null) 'address': payload['address'],
+            if (payload['notes'] != null) 'notes': payload['notes'],
+            'credit_limit': payload['credit_limit'],
+          })
+          .timeout(_rpcTimeout);
+    } on PostgrestException catch (error) {
+      if (error.code == '23505') {
+        AppLogger.info(
+          'OperationSender: العميل ${op.clientUuid} موجود بالفعل — بنعتبرها نجحت.',
+        );
+        return;
+      }
+      rethrow;
+    }
   }
 
   // ---------------------------------------------------------------------------

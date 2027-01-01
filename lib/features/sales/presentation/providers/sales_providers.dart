@@ -13,6 +13,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import '../../../../core/network/operation_queue.dart';
 import '../../../../core/network/operation_queue_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/network/network_status_provider.dart';
+import '../../../../core/network/offline_writer.dart';
+import '../../../../core/time/app_clock.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -144,21 +147,100 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
       double? longitude,
       double? creditLimit}) async {
     final String companyId = _requireCurrentCompanyId();
-    final Customer created =
-        await ref.read(customerRepositoryProvider).createCustomer(
-              companyId: companyId,
-              name: name,
-              code: code,
-              phone: phone,
-              email: email,
-              address: address,
-              notes: notes,
-              latitude: latitude,
-              longitude: longitude,
-              creditLimit: creditLimit,
-            );
-    await PostCommit.run('تحديث قايمة العملاء', _reload);
-    return created;
+
+    // أوفلاين: العميل بيتسجل على الجهاز بمعرّف التطبيق نفسه، والبيعة اللي
+    // بتشاور عليه بتتزامن بعده. من غير ده، الكاشير في الشارع ما يقدرش يبيع
+    // لعميل جديد خالص.
+    if (!ref.read(isOnlineProvider)) {
+      return _createCustomerOffline(
+        companyId: companyId,
+        name: name,
+        code: code,
+        phone: phone,
+        email: email,
+        address: address,
+        notes: notes,
+        creditLimit: creditLimit,
+      );
+    }
+
+    try {
+      final Customer created =
+          await ref.read(customerRepositoryProvider).createCustomer(
+                companyId: companyId,
+                name: name,
+                code: code,
+                phone: phone,
+                email: email,
+                address: address,
+                notes: notes,
+                latitude: latitude,
+                longitude: longitude,
+                creditLimit: creditLimit,
+              );
+      await PostCommit.run('تحديث قايمة العملاء', _reload);
+      return created;
+    } on CustomerException catch (error) {
+      // الشبكة قطعت في نص الإدخال: نفس مسار الأوفلاين بدل ما نضيّع الاسم
+      // اللي الكاشير كتبه.
+      if (error.type == CustomerFailureType.network ||
+          error.type == CustomerFailureType.serverBusy) {
+        return _createCustomerOffline(
+          companyId: companyId,
+          name: name,
+          code: code,
+          phone: phone,
+          email: email,
+          address: address,
+          notes: notes,
+          creditLimit: creditLimit,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// عميل جديد على الجهاز: الطابور بياخد الصف بمعرّف التطبيق، وبيرجّع
+  /// العميل فورًا عشان البيعة تشاور عليه.
+  Future<Customer> _createCustomerOffline({
+    required String companyId,
+    required String name,
+    String? code,
+    String? phone,
+    String? email,
+    String? address,
+    String? notes,
+    double? creditLimit,
+  }) async {
+    final String? id = await OfflineWriter.enqueueCustomerFromRef(
+      ref,
+      name: name,
+      code: code,
+      phone: phone,
+      email: email,
+      address: address,
+      notes: notes,
+      creditLimit: creditLimit,
+    );
+    if (id == null) {
+      throw const CustomerException(type: CustomerFailureType.unknown);
+    }
+    final DateTime now = AppClock.now();
+    return Customer(
+      id: id,
+      companyId: companyId,
+      name: name,
+      balance: 0,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+      code: code,
+      phone: phone,
+      email: email,
+      address: address,
+      notes: notes,
+      creditLimit: creditLimit,
+    );
   }
 
   Future<Customer> updateCustomer({
