@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../../features/companies/presentation/providers/company_context_state.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../shared/layouts/app_shell.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_empty.dart';
@@ -16,6 +17,7 @@ import '../network_status_provider.dart';
 import '../operation_processor_providers.dart';
 import '../operation_queue_providers.dart';
 import '../pending_operation.dart';
+import '../../../features/sales/domain/sale_failure_guidance.dart';
 import '../../utils/formatters.dart';
 import '../../../shared/widgets/app_feedback.dart';
 
@@ -222,7 +224,7 @@ class _SummaryHeader extends StatelessWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.s2),
         Text(label, style: theme.textTheme.bodySmall),
       ],
     );
@@ -243,6 +245,7 @@ class _OperationTile extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final (IconData icon, String label) = _typeInfo(operation.type);
+    final bool isSale = operation.type == PendingOperationType.sale;
     final Color accent = _statusAccent(scheme, operation.status);
 
     return DecoratedBox(
@@ -299,14 +302,7 @@ class _OperationTile extends ConsumerWidget {
             ),
             if (operation.lastError != null && operation.isFailed) ...<Widget>[
               const SizedBox(height: 6),
-              Text(
-                operation.lastError!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.error,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              ..._failureLines(theme, scheme),
             ],
             const SizedBox(height: 8),
             Row(
@@ -326,7 +322,7 @@ class _OperationTile extends ConsumerWidget {
                     color: scheme.error,
                   ),
                   label: Text(
-                    'حذف',
+                    isSale ? 'إلغاء البيعة' : 'حذف',
                     style: TextStyle(color: scheme.error),
                   ),
                 ),
@@ -336,6 +332,53 @@ class _OperationTile extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// سبب الرفض: بيعة بتتعرض بلغة المستخدم + خطوة الإصلاح، وغيرها بالنص
+  /// الخام. السبب لازم يفضل ظاهر لأن المسار المتفق عليه إن البيعة تترفع
+  /// بعد ما السبب يتصلح — من غير سبب مفهوم، العملية تقعد للأبد.
+  List<Widget> _failureLines(ThemeData theme, ColorScheme scheme) {
+    if (operation.type != PendingOperationType.sale) {
+      return <Widget>[
+        Text(
+          operation.lastError!,
+          style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ];
+    }
+
+    final SaleFailureGuidance guidance =
+        saleFailureGuidance(operation.lastError);
+    return <Widget>[
+      Text(
+        guidance.title,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: scheme.error,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        guidance.hint,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+          height: 1.4,
+        ),
+      ),
+      if (!guidance.known) ...<Widget>[
+        const SizedBox(height: AppSpacing.s4),
+        Text(
+          operation.lastError!,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    ];
   }
 
   Future<void> _retry(BuildContext context, WidgetRef ref) async {
@@ -353,12 +396,21 @@ class _OperationTile extends ConsumerWidget {
   }
 
   Future<void> _discard(BuildContext context, WidgetRef ref) async {
+    // البيعة مش «عملية»: الفلوس اتقبضت والورق طلع. حذفها معناه إنها مش هتوصل
+    // للسيرفر خالص، فالنص لازم يقول كده صريح — محمد رفض إنها تتشال من غير
+    // ما تترفع (١ يناير).
+    final bool isSale = operation.type == PendingOperationType.sale;
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('حذف العملية'),
-        content: const Text(
-          'سيتم حذف هذه العملية نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+        title: Text(isSale ? 'إلغاء البيعة' : 'حذف العملية'),
+        content: Text(
+          isSale
+              ? 'البيعة دي هتتشال من الجهاز نهائيًا ومش هتوصل للسيرفر، '
+                  'والفلوس اللي اتقبضت مش هتتسجل. '
+                  'لو المشكلة في المخزون أو الوردية، صلّحها واضغط '
+                  '«إعادة المحاولة» بدل الحذف.'
+              : 'سيتم حذف هذه العملية نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
         ),
         actions: <Widget>[
           AppButton(
