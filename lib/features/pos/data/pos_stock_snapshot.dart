@@ -50,14 +50,10 @@ final FutureProviderFamily<Map<String, double>?, String>
     }
     return fresh;
   } on Object {
-    JsonLocalCache? cache;
-    try {
-      cache = await ref
-          .read(jsonLocalCacheProvider.future)
-          .timeout(const Duration(seconds: 1));
-    } on Object {
-      cache = null;
-    }
+    // الكاش المحمّل بالفعل بس — الاستنى عليه بيسيب Timer شغّال بعد قفل
+    // الشاشة ويفشّل اختبارات الواجهة.
+    final JsonLocalCache? cache =
+        ref.read(jsonLocalCacheProvider).valueOrNull;
     final List<Map<String, dynamic>>? rows =
         cache?.loadList(prefix: _prefix, companyId: branchId);
     if (rows == null) return null;

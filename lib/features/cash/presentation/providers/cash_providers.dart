@@ -168,16 +168,15 @@ final FutureProvider<List<TreasuryBalance>> treasuryBalancesProvider =
     }
     return fresh;
   } on Object {
-    // الشبكة قطعت: بنقرا آخر نسخة محفوظة، بسقف زمني عشان ما نعلّقش الشاشة
-    // لو التخزين نفسه مش جاهز.
-    JsonLocalCache? cache;
-    try {
-      cache = await ref
-          .read(jsonLocalCacheProvider.future)
-          .timeout(const Duration(seconds: 1));
-    } on Object {
-      cache = null;
-    }
+    // الشبكة قطعت: بنقرا آخر نسخة محفوظة من الكاش اللي محمّل بالفعل.
+    //
+    // **ما بنستناش** `jsonLocalCacheProvider.future` هنا: الاستنى عليه
+    // (حتى بسقف زمني) بيسيب Timer شغّال بعد ما الشاشة تتقفل، وده بيفشّل
+    // اختبارات الواجهة اللي بتفتح الشاشة وتقفلها. لو الكاش لسه ما اتحمّلش
+    // (أول ثانية في حياة التطبيق) بنرمي الخطأ زي الأول — مفيش رقم أحسن من
+    // رقم غلط.
+    final JsonLocalCache? cache =
+        ref.read(jsonLocalCacheProvider).valueOrNull;
     final List<Map<String, dynamic>>? rows =
         cache?.loadList(prefix: treasuryCachePrefix, companyId: companyId);
     if (rows == null) rethrow;
