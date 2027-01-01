@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../app_update/domain/app_release.dart';
 import '../../../app_update/presentation/widgets/update_download_sheet.dart';
+import '../../data/app_scope.dart';
 import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/push_enable_card.dart';
@@ -311,6 +312,18 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         messenger,
         scheme,
         'هذا الإصدار بلا رابط تحميل صالح. تواصل مع الدعم.',
+      );
+      return;
+    }
+
+    // الإشعار ممكن يشاور على إصدار التطبيق التاني (إشعار قديم اتسلّم قبل ما
+    // نطاق التطبيقات يتصلح). تحميل رابطه جوه حسابي معناه تنزيل نسخة مش
+    // بتاعته، فبنقفلها هنا كمان مش بس في الاستعلام.
+    if (!notificationVisibleInApp(release.app)) {
+      showAppErrorWith(
+        messenger,
+        scheme,
+        'الإشعار ده بيخص تطبيق تاني — مش هينزّل هنا. تحديثات حسابي بتوصلك لوحدها.',
       );
       return;
     }

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../app_update/domain/app_release.dart';
+import '../app_scope.dart';
 import '../models/company_notification.dart';
 
 /// Reads the company notification inbox and writes the caller's read state.
@@ -33,24 +34,40 @@ class NotificationsRepository {
     bool onlyUnread = false,
   }) async {
     try {
-      final dynamic res = await _db.rpc(
-        'my_notifications',
-        params: <String, dynamic>{
-          'p_company_id': companyId,
-          'p_limit': limit,
-          'p_only_unread': onlyUnread,
-        },
+      // صندوق التطبيق ده بس: `p_app` بيخلّي القاعدة تسيب إشعارات التطبيق
+      // التاني برّا. قبل كده النداء كان من غير نطاق، فإشعار «تحديث جديد»
+      // بتاع تطبيق المندوب كان بيظهر جوه حسابي بزرار تحميل بينزّل APK تاني.
+      final ({dynamic data, bool legacy}) scoped = await _rpcAppScoped(
+        appScoped: 'my_notifications_app',
+        legacy: 'my_notifications',
+        params: notificationListParams(
+          companyId: companyId,
+          limit: limit,
+          onlyUnread: onlyUnread,
+        ),
+        legacyParams: legacyNotificationListParams(
+          companyId: companyId,
+          limit: limit,
+          onlyUnread: onlyUnread,
+        ),
       );
+      final dynamic res = scoped.data;
 
       if (res is! List) {
         throw const UnexpectedException(message: 'رد غير متوقع من الخادم.');
       }
 
-      final List<CompanyNotification> rows = <CompanyNotification>[];
+      List<CompanyNotification> rows = <CompanyNotification>[];
       for (final dynamic row in res) {
         if (row is Map) {
           rows.add(CompanyNotification.fromMap(Map<String, dynamic>.from(row)));
         }
+      }
+      if (scoped.legacy) {
+        // القاعدة لسه على الدالة القديمة (بترجّع صفوف التطبيقين). بنشيل
+        // إشعارات تحديث التطبيق التاني هنا، عشان محمد ما يشوفش «تحديث
+        // جديد» بتاع المندوب جوه حسابي لحد ما الميجريشن تتنفذ.
+        rows = await _withoutForeignUpdates(rows);
       }
       return rows;
     } on PostgrestException catch (error, stackTrace) {
@@ -68,10 +85,14 @@ class NotificationsRepository {
   /// How many notifications of [companyId] the caller has not read yet.
   Future<int> unreadCount({String? companyId}) async {
     try {
-      final dynamic res = await _db.rpc(
-        'my_unread_notification_count',
-        params: <String, dynamic>{'p_company_id': companyId},
-      );
+      // نفس نطاق القايمة، وإلا الجرس بيعدّ صفوف مش ظاهرة فيها.
+      final dynamic res = (await _rpcAppScoped(
+        appScoped: 'my_unread_notification_count_app',
+        legacy: 'my_unread_notification_count',
+        params: unreadCountParams(companyId: companyId),
+        legacyParams: legacyUnreadCountParams(companyId: companyId),
+      ))
+          .data;
       if (res is num) return res.toInt();
       return 0;
     } on PostgrestException catch (error, stackTrace) {
@@ -86,28 +107,50 @@ class NotificationsRepository {
     }
   }
 
-  /// The direct download link of the release an `app_update` notification
-  /// points at (`entity_id` is the `app_releases` row).
-  ///
-  /// The link is not copied into the notification row: it is read from the
-  /// release when the user asks for it, so a corrected link reaches everyone
-  /// without rewriting the notifications that were already delivered.
-  ///
-  /// Returns null when the release has no link, and also when the row cannot be
-  /// read: the caller then tells the user to contact support instead of failing
-  /// the tap.
-  Future<String?> appReleaseDownloadUrl(String releaseId) async {
+  /// ينادي دالة الصندوق بنطاق التطبيق، ويرجع للدالة القديمة بس لو الجديدة
+  /// لسه ما اتنفذتش على القاعدة. أي رفض تاني بيطلع زي ما هو.
+  Future<({dynamic data, bool legacy})> _rpcAppScoped({
+    required String appScoped,
+    required String legacy,
+    required Map<String, dynamic> params,
+    required Map<String, dynamic> legacyParams,
+  }) async {
     try {
-      final Map<String, dynamic>? row = await _db
+      return (data: await _db.rpc(appScoped, params: params), legacy: false);
+    } on PostgrestException catch (error) {
+      if (!isMissingAppScopedFunction(error)) rethrow;
+      AppLogger.info(
+        '$appScoped لسه مش على القاعدة — بنقرا من $legacy مؤقتًا.',
+      );
+      return (data: await _db.rpc(legacy, params: legacyParams), legacy: true);
+    }
+  }
+
+  /// يشيل إشعارات تحديث التطبيق التاني باستعلام واحد على `app_releases`.
+  ///
+  /// أي فشل بيرجّع القايمة زي ما هي: صندوق الإشعارات ما يقفش عشان فلتر.
+  Future<List<CompanyNotification>> _withoutForeignUpdates(
+    List<CompanyNotification> rows,
+  ) async {
+    final List<String> releaseIds = <String>[
+      for (final CompanyNotification row in rows)
+        if (row.type == 'app_update' && row.entityId != null) row.entityId!,
+    ];
+    if (releaseIds.isEmpty) return rows;
+    try {
+      final List<dynamic> res = await _db
           .from('app_releases')
-          .select('download_url')
-          .eq('id', releaseId)
-          .maybeSingle();
-      final String url = (row?['download_url'] as String?)?.trim() ?? '';
-      return url.isEmpty ? null : url;
-    } on PostgrestException catch (error, stackTrace) {
-      AppLogger.error('تعذّر قراءة رابط تحميل الإصدار $releaseId', error, stackTrace);
-      return null;
+          .select('id, app')
+          .inFilter('id', releaseIds);
+      final Map<String, String> appByReleaseId = <String, String>{
+        for (final dynamic row in res)
+          if (row is Map && row['id'] != null)
+            '${row['id']}': '${row['app'] ?? ''}',
+      };
+      return dropForeignUpdateNotifications(rows, appByReleaseId);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('تعذّر فلترة إشعارات التحديث', error, stackTrace);
+      return rows;
     }
   }
 
