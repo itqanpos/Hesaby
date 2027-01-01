@@ -53,6 +53,7 @@ dependencies:
   xml: ^6.6.1
   # فتح مثبّت أندرويد على ملف الـAPK اللي التطبيق نزّله (تحديث داخلي).
   open_filex: ^5.0.0
+  background_downloader: ^9.8.1
 
 dev_dependencies:
   flutter_test:
