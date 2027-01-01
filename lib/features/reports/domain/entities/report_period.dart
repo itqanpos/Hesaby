@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:intl/intl.dart';
+import '../../../../core/time/app_clock.dart';
 
 /// Preset choices for a report's time window.
 enum ReportPeriodType {
@@ -36,7 +37,7 @@ class ReportPeriod extends Equatable {
 
   /// Inclusive lower bound of the window, in local time.
   DateTime? get fromDate {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     switch (type) {
       case ReportPeriodType.all:
         return null;
@@ -62,7 +63,7 @@ class ReportPeriod extends Equatable {
 
   /// Inclusive upper bound of the window, in local time.
   DateTime? get toDate {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     switch (type) {
       case ReportPeriodType.all:
         return null;

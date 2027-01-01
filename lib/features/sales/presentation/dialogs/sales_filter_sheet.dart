@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/time/app_clock.dart';
 
 /// Date presets exposed in the filter sheet.
 enum SalesDateFilter {
@@ -51,7 +52,7 @@ class SalesFilter extends Equatable {
   bool get isNotEmpty => activeCount > 0;
 
   DateTime? get fromDate {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     switch (dateFilter) {
       case SalesDateFilter.all:
         return null;
@@ -72,7 +73,7 @@ class SalesFilter extends Equatable {
   }
 
   DateTime? get toDate {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     switch (dateFilter) {
       case SalesDateFilter.all:
         return null;
@@ -155,7 +156,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
   }
 
   Future<void> _pickCustomRange() async {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 5),

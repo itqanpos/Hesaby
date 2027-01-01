@@ -14,6 +14,8 @@ import 'package:hesabi/features/sales/domain/entities/sale_return.dart';
 import 'package:hesabi/features/sales/presentation/pages/returns_page.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
 
+import 'package:hesabi/core/time/app_clock.dart';
+
 import 'golden_harness.dart';
 
 SaleReturn _ret(String id, String number, String status) => SaleReturn(
@@ -42,6 +44,12 @@ class _FakeReturns extends ReturnsNotifier {
 
 void main() {
   setUpAll(loadGoldenFonts);
+
+  // الساعة مثبّتة: اللقطات متولّدة على ٢٠٢٦-٠١-٠١، والفترة الافتراضية
+  // في الشاشة بتتحسب من «النهارده» — من غير التثبيت الاختبار بيفشل أول
+  // ما السنة تتغيّر.
+  setUp(() => AppClock.freeze(DateTime(2026, 12, 27)));
+  tearDown(AppClock.reset);
 
   testWidgets('المرتجعات — إلغاء المرتجع على الصف المؤكد', (
     WidgetTester tester,
