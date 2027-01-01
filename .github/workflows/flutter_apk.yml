@@ -413,6 +413,19 @@ jobs:
             echo "::error::REQUEST_INSTALL_PACKAGES is missing from AndroidManifest.xml"
             exit 1
           fi
+          # تنزيل التحديث بيكمل والتطبيق في الخلفية أو الشاشة مطفية: البلجن
+          # بيشغّل خدمة أمامية (foreground service) بتنزيل، والخدمة دي محتاجة
+          # الإذنين دول (DATA_SYNC من أندرويد ١٤).
+          if ! grep -q 'android.permission.FOREGROUND_SERVICE' "$MANIFEST"; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />' "$MANIFEST"
+          fi
+          if ! grep -q 'android.permission.FOREGROUND_SERVICE_DATA_SYNC' "$MANIFEST"; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />' "$MANIFEST"
+          fi
+          if ! grep -q 'android.permission.FOREGROUND_SERVICE_DATA_SYNC' "$MANIFEST"; then
+            echo "::error::FOREGROUND_SERVICE_DATA_SYNC is missing from AndroidManifest.xml"
+            exit 1
+          fi
           if ! grep -q 'android.permission.WRITE_EXTERNAL_STORAGE' "$MANIFEST"; then
             sed -i '/<application/i\    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />' "$MANIFEST"
           fi
