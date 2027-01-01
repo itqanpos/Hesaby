@@ -1,5 +1,6 @@
 // lib/features/accounting/presentation/pages/opening_balances_page.dart
 
+import '../../../../core/time/app_clock.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -177,7 +178,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
   }
 
   DateTime _defaultDate(int fiscalMonth) {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     final int year = now.month < fiscalMonth ? now.year - 1 : now.year;
     return DateTime(year, fiscalMonth, 1);
   }
