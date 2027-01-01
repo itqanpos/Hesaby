@@ -1,5 +1,6 @@
 // lib/features/sales/presentation/pages/returns_page.dart
 
+import '../../../../core/time/app_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -584,7 +585,7 @@ class _ReturnsKpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     double monthTotal = 0;
     int monthCount = 0;
     int draftCount = 0;

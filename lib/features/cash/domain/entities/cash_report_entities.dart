@@ -2,6 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/time/app_clock.dart';
 
 /// Preset periods for cash reports.
 enum CashReportPeriodType {
@@ -22,7 +23,7 @@ class CashReportPeriod extends Equatable {
 
   /// Builds a period anchored to today.
   factory CashReportPeriod.preset(CashReportPeriodType type) {
-    final DateTime now = DateTime.now();
+    final DateTime now = AppClock.now();
     switch (type) {
       case CashReportPeriodType.today:
         final DateTime start = DateTime(now.year, now.month, now.day);
