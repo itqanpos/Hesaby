@@ -69,6 +69,13 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      # اختبار دخان لمسار التحديث على ويندوز: بيولّد سكربت التحديث من
+      # `tool/print_update_script.dart` (نفس كود الإنتاج) وبيتأكد إن الاستبدال
+      # حصل قبل إعادة فتح التطبيق، وملفات المستخدم ما اتلمستش.
+      - name: Windows update smoke test
+        shell: pwsh
+        run: pwsh tool/windows_update_smoke.ps1
+
       - name: Build Windows release
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
