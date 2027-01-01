@@ -19,6 +19,10 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/pos_cart.dart';
+import '../../data/pos_stock_snapshot.dart';
+import '../../domain/offline_stock_guard.dart';
+import '../../../../core/network/operation_queue.dart';
+import '../../../../core/network/operation_queue_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
@@ -141,8 +145,12 @@ Future<void> _addDirectly(
   WidgetRef ref,
   Product product,
 ) async {
-  final double? stock = await posStockFor(ref, product.id);
+  // المتاح = رصيد الجهاز ناقص اللي في الطابور. الحارس ده شغال أوفلاين كمان
+  // (قرار محمد ١ يناير: ممنوع البيع أكتر من الموجود).
+  final PosStockAvailability? availability =
+      await posAvailabilityFor(ref, product.id);
   if (!context.mounted) return;
+  final double? stock = availability?.available;
 
   final PosCartLine? existing = findExistingCartLine(
     ref.read(posCartProvider),
@@ -157,12 +165,8 @@ Future<void> _addDirectly(
       posShowMessage(
         context,
         stock <= 0
-            ? L10n.current.noStockLeftFor(product.name)
-            : L10n.current.onlyAvailableAndYouAlreadyHaveInTheCart(
-                product.name,
-                posFormatQuantity(stock),
-                posFormatQuantity(currentQty),
-              ),
+            ? _noStockMessage(product, availability)
+            : _onlyAvailableMessage(product, stock, currentQty, availability),
         isError: true,
       );
       return;
@@ -214,8 +218,11 @@ Future<void> _addDirectly(
         posShowMessage(
           context,
           stock <= 0
-              ? L10n.current.noStockLeftFor(product.name)
-              : L10n.current.onlyAvailable(product.name, posFormatQuantity(stock)),
+              ? _noStockMessage(product, availability)
+              : L10n.current.onlyAvailable(
+                  product.name,
+                  posFormatQuantity(stock),
+                ),
           isError: true,
         );
       } else {
@@ -301,7 +308,56 @@ void posShowMessage(
 /// كل مخزن رصيده لوحده: البضاعة اللي في مخزن تاني مش متاحة للبيع من هنا.
 /// لو `warehouse_balances` لسه مش موجودة على القاعدة (نشر التطبيق قبل
 /// الميجريشن) بنرجع لرصيد الفرع، عشان الشاشة تفضل شغالة.
+/// «مفيش رصيد» — ولو النقص سببه فاتورة لسه في الطابور، بنقول كده.
+///
+/// من غير السبب، الكاشير يفتكر المخزون غلط ويروح يراجع الجرد بدل ما يزامن.
+String _noStockMessage(
+  Product product,
+  PosStockAvailability? availability,
+) {
+  if (availability != null && availability.hasQueueReservation) {
+    return '${product.name}: ${availableWithQueueLabel(
+      available: 0,
+      reserved: availability.reserved,
+      conversionFactor: 1,
+      unitName: 'من الوحدة الأساسية',
+    )}';
+  }
+  return L10n.current.noStockLeftFor(product.name);
+}
+
+/// «المتاح كذا ومعاك كذا» — ومعاها المحجوز في الطابور لو فيه.
+String _onlyAvailableMessage(
+  Product product,
+  double available,
+  double currentQty,
+  PosStockAvailability? availability,
+) {
+  final String base = L10n.current.onlyAvailableAndYouAlreadyHaveInTheCart(
+    product.name,
+    posFormatQuantity(available),
+    posFormatQuantity(currentQty),
+  );
+  if (availability == null || !availability.hasQueueReservation) return base;
+  return '$base — فيه فاتورة معلّقة بـ'
+      '${posFormatQuantity(availability.reserved)} من الوحدة الأساسية';
+}
+
 Future<double?> posStockFor(WidgetRef ref, String productId) async {
+  final PosStockAvailability? availability =
+      await posAvailabilityFor(ref, productId);
+  return availability?.available;
+}
+
+/// المتاح للبيع لصنف: رصيد الجهاز **ناقص** الكميات اللي في فواتير لسه في
+/// الطابور (قرار محمد ١ يناير: ممنوع البيع أكتر من الموجود).
+///
+/// `null` = الرصيد مش معروف على الجهاز (مفيش اتصال ومفيش نسخة محفوظة) —
+/// وساعتها مش بنمنع البيع، لأن المنع بلا رقم أسوأ من البيع بلا حارس.
+Future<PosStockAvailability?> posAvailabilityFor(
+  WidgetRef ref,
+  String productId,
+) async {
   try {
     final String? companyId = ref.read(
       companyContextProvider.select(
@@ -315,44 +371,50 @@ Future<double?> posStockFor(WidgetRef ref, String productId) async {
     );
     if (branchId == null) return null;
 
-    String? warehouseId;
+    final Map<String, double>? snapshot =
+        await ref.read(posStockSnapshotProvider(branchId).future);
+
+    double reserved = 0;
     if (companyId != null) {
-      final PosWarehouseState? state = await ref.read(
-        posWarehouseProvider(
-          PosWarehouseScope(companyId: companyId, branchId: branchId),
-        ).future,
-      );
-      warehouseId = state?.selected?.id;
+      final OperationQueue queue =
+          await ref.read(operationQueueProvider.future);
+      reserved = reservedByProduct(
+            queue.forCompany(companyId),
+            companyId: companyId,
+          )[productId] ??
+          0;
     }
 
-    if (warehouseId != null) {
-      final Map<String, double>? stock =
-          await ref.read(warehouseStockProvider(warehouseId).future);
-      if (stock != null) {
-        return stock[productId] ?? 0;
-      }
+    // الرصيد مش معروف → مفيش حارس، بس بنعرف إن فيه حجز في الطابور.
+    if (snapshot == null) {
+      return reserved > 0
+          ? PosStockAvailability(available: null, reserved: reserved)
+          : null;
     }
 
-    // قاعدة قديمة: رصيد الفرع زي الأول.
-    final List<dynamic> balances =
-        await ref.read(inventoryBalancesProvider(branchId).future);
-    for (final dynamic b in balances) {
-      try {
-        final String? pid = b.productId as String?;
-        if (pid == productId) {
-          final dynamic qty = b.quantityOnHand;
-          if (qty is num) return qty.toDouble();
-          if (qty is String) return double.tryParse(qty);
-          return null;
-        }
-      } on Object {
-        continue;
-      }
-    }
-    return 0;
+    return PosStockAvailability(
+      available: availableForSale(
+        onHand: snapshot[productId] ?? 0,
+        reserved: reserved,
+      ),
+      reserved: reserved,
+    );
   } on Object {
     return null;
   }
+}
+
+/// رقم المتاح + الكمية المحجوزة في الطابور (سبب النقص).
+class PosStockAvailability {
+  const PosStockAvailability({required this.available, required this.reserved});
+
+  /// المتاح للبيع، أو null لو الرصيد مش معروف على الجهاز.
+  final double? available;
+
+  /// اللي محجوز في فواتير لسه ما اتزامنتش، بالوحدة الأساسية.
+  final double reserved;
+
+  bool get hasQueueReservation => reserved > 0;
 }
 
 String posFormatQuantity(double value) {

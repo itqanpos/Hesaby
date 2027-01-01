@@ -18,6 +18,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/company_status_provider.dart';
+import '../../domain/offline_stock_guard.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/domain/entities/sale_payment.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
@@ -814,6 +815,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           'product_id': line.productId,
           'unit_id': line.unitId,
           'quantity': line.quantity,
+          // بالوحدة الأساسية — بيها حارس المتاح بيحسب المحجوز في الطابور
+          // (رصيد الجهاز بالقطعة، والسطر ممكن يكون بالكرتونة).
+          'base_quantity': baseQuantityOf(
+            quantity: line.quantity,
+            factor: line.conversionFactor,
+          ),
           'unit_price': line.unitPrice,
           'notes': null,
         },
