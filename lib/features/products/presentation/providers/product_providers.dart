@@ -2,6 +2,8 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -9,6 +11,9 @@ import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/product_remote_datasource.dart';
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
+import '../../data/product_catalog_cache.dart';
 import '../../data/repositories/product_repository_impl.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/product_unit.dart';
@@ -24,7 +29,28 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
   Future<List<Product>> build() async {
     final String? companyId = ref.watch(companyContextProvider.select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <Product>[];
-    return ref.read(productRepositoryProvider).listProducts(companyId);
+
+    try {
+      final List<Product> fresh =
+          await ref.read(productRepositoryProvider).listProducts(companyId);
+      // نسخة على الجهاز: من غيرها شاشة البيع بتفتح أوفلاين بكتالوج فاضي
+      // ومفيش سطر يتضاف.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null) {
+        unawaited(
+          saveCachedProducts(cache, companyId: companyId, products: fresh),
+        );
+      }
+      return fresh;
+    } on Object {
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final List<Product>? cached =
+          cache == null ? null : loadCachedProducts(cache, companyId: companyId);
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
 
   Future<Product> createProduct({required String name, required String defaultUnitId, required double costPrice, required double sellingPrice, String? categoryId, String? sku, String? barcode, String? description, double? minSellingPrice, double? taxRate, double? minStock, String productType = 'standard', int cartonCapacity = 0}) async {
@@ -192,7 +218,41 @@ final AsyncNotifierProvider<PagedProductsNotifier, PagedProducts> pagedProductsP
 class ProductUnitsNotifier extends FamilyAsyncNotifier<List<ProductUnit>, String> {
   @override
   Future<List<ProductUnit>> build(String productId) async {
-    return ref.read(productRepositoryProvider).listProductUnits(productId);
+    final String? companyId = ref.watch(
+      companyContextProvider.select(
+        (CompanyContextState state) => state.currentCompany?.id,
+      ),
+    );
+
+    try {
+      final List<ProductUnit> fresh =
+          await ref.read(productRepositoryProvider).listProductUnits(productId);
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null && companyId != null) {
+        unawaited(saveCachedProductUnits(
+          cache,
+          companyId: companyId,
+          productId: productId,
+          units: fresh,
+        ));
+      }
+      return fresh;
+    } on Object {
+      // أوفلاين: تحويلات الصنف المحفوظة — من غيرها الكرتونة بتتحسب قطعة
+      // واحدة، والكمية اللي تتحجز في المخزون تبقى غلط.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final List<ProductUnit>? cached = cache == null || companyId == null
+          ? null
+          : loadCachedProductUnits(
+              cache,
+              companyId: companyId,
+              productId: productId,
+            );
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
   Future<ProductUnit> addProductUnit({
     required String unitId,

@@ -1,5 +1,7 @@
 // lib/features/products/presentation/providers/unit_providers.dart
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show SupabaseClient;
@@ -8,6 +10,9 @@ import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/unit_remote_datasource.dart';
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
+import '../../data/product_catalog_cache.dart';
 import '../../data/repositories/unit_repository_impl.dart';
 import '../../domain/entities/unit.dart';
 import '../../domain/repositories/unit_repository.dart';
@@ -48,7 +53,24 @@ class UnitsNotifier extends AsyncNotifier<List<Unit>> {
       return const <Unit>[];
     }
 
-    return ref.read(unitRepositoryProvider).listUnits(companyId);
+    try {
+      final List<Unit> fresh =
+          await ref.read(unitRepositoryProvider).listUnits(companyId);
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null) {
+        unawaited(saveCachedUnits(cache, companyId: companyId, units: fresh));
+      }
+      return fresh;
+    } on Object {
+      // أوفلاين: أسماء الوحدات المحفوظة — من غيرها سطر البيع مالوش وحدة.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final List<Unit>? cached =
+          cache == null ? null : loadCachedUnits(cache, companyId: companyId);
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
 
   /// Creates a new unit for the currently selected company.
