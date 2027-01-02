@@ -20,6 +20,9 @@ import '../../../../core/time/app_clock.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
+import '../../data/customer_cache.dart';
 import '../../data/datasources/sales_remote_datasource.dart';
 import '../../data/repositories/cached_customer_repository.dart';
 import '../../data/repositories/customer_repository_impl.dart';
@@ -124,11 +127,33 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     final String? companyId = ref.watch(companyContextProvider
         .select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <Customer>[];
-    // ✅ التعديل: جلب جميع العملاء (النشطين والمعطلين)
-    return ref.read(customerRepositoryProvider).listCustomers(
-          companyId,
-          includeInactive: true,
+
+    try {
+      // ✅ التعديل: جلب جميع العملاء (النشطين والمعطلين)
+      final List<Customer> fresh =
+          await ref.read(customerRepositoryProvider).listCustomers(
+                companyId,
+                includeInactive: true,
+              );
+      // نسخة على الجهاز: من غيرها البيع الآجل أوفلاين مابيلاقيش عميل
+      // يختاره.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null) {
+        unawaited(
+          saveCachedCustomers(cache, companyId: companyId, customers: fresh),
         );
+      }
+      return fresh;
+    } on Object {
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final List<Customer>? cached = cache == null
+          ? null
+          : loadCachedCustomers(cache, companyId: companyId);
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
 
   Future<void> refresh() async {
