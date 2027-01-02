@@ -789,6 +789,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get theSaleDidNotGoThroughTryAgain =>
       'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.';
+
+  String get theSaleWasNotSavedNoStorage =>
+      'مساحة التخزين على الجهاز اتملّت، والبيعة ما اتسجلتش. فضّي مساحة على '
+      'الجهاز (صور أو تطبيقات مش مستخدمة) وبعدها سجّل البيعة تاني.';
   @override
   String get theSelectedBranchIsNotAvailablePickItAgain =>
       'الفرع المختار غير متاح. يرجى إعادة اختياره.';

@@ -175,6 +175,12 @@ enum SalesFailureType {
   /// The database is behind the app: a sale RPC the app needs is not there.
   /// This is the deploy window, not something the user can fix by retrying.
   serverOutOfDate,
+
+  /// الفاتورة ما اتسجلتش على الجهاز: التخزين رفض الحفظ (مساحة ممتلئة).
+  ///
+  /// الحالة دي مالهاش دعوة بالشبكة: البيعة **مش** في الطابور، فمفيش حاجة
+  /// هتترفع بعدين. الشاشة لازم تقول كده بصراحة بدل «تعذّر إتمام البيع».
+  storageFull,
   unknown,
 }
 

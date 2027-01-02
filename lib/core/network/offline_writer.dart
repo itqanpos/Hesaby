@@ -108,6 +108,8 @@ abstract final class OfflineWriter {
         'notes': notes,
         if (payments.isNotEmpty) 'payments': payments,
       },
+      // البيعة أهم عملية في التطبيق: فشل حفظها لازم يوصل للشاشة.
+      rethrowStorageFailure: true,
     );
   }
 
@@ -307,6 +309,12 @@ abstract final class OfflineWriter {
     required PendingOperationType type,
     required Map<String, Object?> payload,
     String? clientUuid,
+    /// فشل التخزين بيطلع للشاري بدل ما يتحوّل `null`.
+    ///
+    /// `null` معناها «مفيش شركة» أو «الطابور لسه مش جاهز»؛ فشل الحفظ معناه
+    /// «البيعة مش على الجهاز» — والشاشة لازم تفرّق بينهم عشان تقول للكاشير
+    /// الحقيقة بدل «تعذّر إتمام البيع».
+    bool rethrowStorageFailure = false,
   }) async {
     final String? companyId =
         ref.read(companyContextProvider).currentCompany?.id;
@@ -342,6 +350,14 @@ abstract final class OfflineWriter {
         'OfflineWriter: enqueued ${type.name} ($uuid).',
       );
       return uuid;
+    } on OperationQueueStorageException {
+      if (rethrowStorageFailure) rethrow;
+      AppLogger.error(
+        'OfflineWriter: storage refused the ${type.name} — not saved.',
+        const OperationQueueStorageException('storage refused'),
+        StackTrace.current,
+      );
+      return null;
     } on Object catch (error, stackTrace) {
       AppLogger.error(
         'OfflineWriter: failed to enqueue ${type.name}.',

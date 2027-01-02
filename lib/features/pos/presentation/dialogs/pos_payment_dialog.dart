@@ -10,6 +10,7 @@ import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
+import '../../../../core/network/operation_queue.dart';
 import '../../../../core/printing/app_print_engine.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
@@ -729,7 +730,16 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
         await _refreshAfterConfirmedSale();
         return;
       }
-      await _submitOffline(contextState: contextState, branchId: branchId);
+      try {
+        await _submitOffline(contextState: contextState, branchId: branchId);
+      } on OperationQueueStorageException {
+        // الفشل طلع من مسار الأوفلاين بعد فشل أونلاين: نفس المعالجة.
+        if (!mounted) return;
+        setState(() {
+          _isSubmitting = false;
+          _serverFailure = SalesFailureType.storageFull;
+        });
+      }
     }
   }
 
@@ -850,20 +860,32 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
             ? offlineLegs.first['payment_method'] as String?
             : (_payments.isNotEmpty ? _payments.first.method : 'cash'));
 
-    final String? saleUuid = await OfflineWriter.enqueueSale(
-      ref: ref,
-      branchId: branchId,
-      customerId: _cart.customerId,
-      saleDate: DateTime.now(),
-      items: items,
-      discount: _cart.discount,
-      taxAmount: _totals.taxAmount,
-      paidAmount: appliedToSale,
-      paymentMethod: paymentMethod,
-      notes: null,
-      payments: offlineLegs,
-      clientUuid: _clientUuid,
-    );
+    // الحفظ على الجهاز **قبل** أي حاجة تانية: لو رفض (مساحة ممتلئة) البيعة
+    // مش موجودة في أي مكان، فلازم ما نطبعش ريسيت ولا نفضّي السلة.
+    final String? saleUuid;
+    try {
+      saleUuid = await OfflineWriter.enqueueSale(
+        ref: ref,
+        branchId: branchId,
+        customerId: _cart.customerId,
+        saleDate: DateTime.now(),
+        items: items,
+        discount: _cart.discount,
+        taxAmount: _totals.taxAmount,
+        paidAmount: appliedToSale,
+        paymentMethod: paymentMethod,
+        notes: null,
+        payments: offlineLegs,
+        clientUuid: _clientUuid,
+      );
+    } on OperationQueueStorageException {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _serverFailure = SalesFailureType.storageFull;
+      });
+      return;
+    }
 
     if (saleUuid == null) {
       if (!mounted) return;
@@ -1607,5 +1629,7 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
         L10n.current.couldNotReadTheDataTryAgain,
       SalesFailureType.serverOutOfDate =>
         L10n.current.theServerIsBehindTheAppTryAgain,
+      SalesFailureType.storageFull =>
+        L10n.current.theSaleWasNotSavedNoStorage,
       SalesFailureType.unknown => L10n.current.theSaleDidNotGoThroughTryAgain,
     };

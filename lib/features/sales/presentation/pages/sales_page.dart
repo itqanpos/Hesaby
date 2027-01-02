@@ -1112,6 +1112,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.serverOutOfDate =>
         'تعذّر حفظ التعديل، جرّب تاني. لو اتكرر كلّم المسؤول.',
+      SalesFailureType.storageFull =>
+        'مساحة التخزين على الجهاز اتملّت، والتعديل ما اتسجلش.',
       SalesFailureType.unknown =>
         'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
     };

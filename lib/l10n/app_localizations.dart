@@ -425,6 +425,9 @@ abstract class AppLocalizations {
   String get theReturnWillBeCancelledThisCannotBeUndone;
   String get theSaleCannotGoThroughTheAccountIsSuspendedOrIts;
   String get theSaleDidNotGoThroughTryAgain;
+
+  /// البيعة ما اتسجلتش على الجهاز: مساحة التخزين اتملّت.
+  String get theSaleWasNotSavedNoStorage;
   String get theSelectedBranchIsNotAvailablePickItAgain;
   String get theSelectedCustomerIsNotAvailablePickThemAgain;
   String get theSessionExpiredOrYouDoNotHavePermission;

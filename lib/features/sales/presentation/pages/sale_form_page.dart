@@ -1348,6 +1348,9 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'القيم المُدخلة غير صحيحة. يرجى التحقق من الكميات والأسعار.',
       SalesFailureType.serverOutOfDate =>
         'تعذّر حفظ الفاتورة، جرّب تاني. لو اتكرر كلّم المسؤول.',
+      SalesFailureType.storageFull =>
+        'مساحة التخزين على الجهاز اتملّت، والفاتورة ما اتسجلتش. فضّي مساحة '
+            'وسجّلها تاني.',
       SalesFailureType.unknown =>
         'تعذّر حفظ الفاتورة. يرجى المحاولة مرة أخرى.',
     };

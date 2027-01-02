@@ -33,16 +33,42 @@ import 'pending_operation.dart';
 /// **Multi-tenant aware.** [forCompany] filters by `companyId` so a user
 /// who is a member of more than one company sees only the operations of
 /// the current tenant.
+/// فشل حفظ الطابور على الجهاز.
+///
+/// **ده أهم استثناء في الملف**: معناه العملية **مش** على الجهاز. اللي بيستدعي
+/// `enqueue` لازم يعرف، عشان ما يقولش للمستخدم «اتسجلت» وهي في الرام بس —
+/// وقفل التطبيق بعدها يضيّعها.
+class OperationQueueStorageException implements Exception {
+  const OperationQueueStorageException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() =>
+      'OperationQueueStorageException: تعذّر حفظ العملية على الجهاز ($cause)';
+}
+
 class OperationQueue {
-  OperationQueue(this._prefs);
+  OperationQueue(this._prefs, {Future<bool> Function(String, String)? persist})
+      : _persistOverride = persist;
 
   final SharedPreferences _prefs;
+
+  /// نقطة حقن للاختبار: بتحاكي فشل التخزين (مساحة ممتلئة).
+  final Future<bool> Function(String key, String value)? _persistOverride;
 
   /// Bump this when the on-disk shape changes in a way that is not
   /// backward-compatible. On mismatch, the queue is silently dropped.
   static const int _schemaVersion = 1;
 
   static const String _storageKey = 'hesabi.offline.queue.v1';
+
+  /// آخر نسخة سليمة من الطابور، بتتكتب قبل أي كتابة جديدة.
+  ///
+  /// الكتابة الجديدة لو خرّبت الملف (أو التطبيق اتقفل في نصّها)، القراءة
+  /// بترجع للنسخة دي بدل ما تمسح الطابور كله. ضياع فاتورة واحدة أسوأ من
+  /// إعادة إرسال عملية (والسيرفر بيرفض التكرار بالـclient_uuid).
+  static const String _backupKey = 'hesabi.offline.queue.v1.backup';
 
   /// In-memory cache. Always in sync with disk while [_loaded] is `true`.
   final List<PendingOperation> _cache = <PendingOperation>[];
@@ -106,37 +132,39 @@ class OperationQueue {
       return;
     }
 
+    // الملف الأساسي تلف؟ النسخة الاحتياطية قبل أي مسح.
+    if (!_loadFrom(raw)) {
+      final String? backup = _prefs.getString(_backupKey);
+      if (backup != null && backup.isNotEmpty && _loadFrom(backup)) {
+        AppLogger.warning(
+          'OperationQueue: main blob was corrupt — restored the backup.',
+        );
+        await _prefs.setString(_storageKey, backup);
+        _loaded = true;
+        return;
+      }
+      AppLogger.warning(
+        'OperationQueue: main blob and backup are both unusable — resetting.',
+      );
+      await _prefs.remove(_storageKey);
+      _cache.clear();
+      _loaded = true;
+      return;
+    }
+    _loaded = true;
+  }
+
+  /// بيقرا blob في [_cache]. `false` = الملف تالف (أو نسخة مخطط قديمة).
+  bool _loadFrom(String raw) {
     try {
       final Object? decoded = jsonDecode(raw);
-      if (decoded is! Map<String, Object?>) {
-        AppLogger.warning(
-          'OperationQueue: top-level JSON is not a Map — resetting.',
-        );
-        await _prefs.remove(_storageKey);
-        _loaded = true;
-        return;
-      }
+      if (decoded is! Map<String, Object?>) return false;
 
       final Object? versionRaw = decoded['version'];
-      if (versionRaw is! int || versionRaw != _schemaVersion) {
-        AppLogger.warning(
-          'OperationQueue: schema version mismatch '
-          '(found: $versionRaw, expected: $_schemaVersion) — resetting.',
-        );
-        await _prefs.remove(_storageKey);
-        _loaded = true;
-        return;
-      }
+      if (versionRaw is! int || versionRaw != _schemaVersion) return false;
 
       final Object? opsRaw = decoded['operations'];
-      if (opsRaw is! List) {
-        AppLogger.warning(
-          'OperationQueue: "operations" is not a List — resetting.',
-        );
-        await _prefs.remove(_storageKey);
-        _loaded = true;
-        return;
-      }
+      if (opsRaw is! List) return false;
 
       final List<PendingOperation> parsed = <PendingOperation>[];
       for (final Object? entry in opsRaw) {
@@ -156,16 +184,10 @@ class OperationQueue {
       _cache
         ..clear()
         ..addAll(parsed);
-      _loaded = true;
-    } on Object catch (error, stackTrace) {
-      AppLogger.error(
-        'OperationQueue: load failed — resetting.',
-        error,
-        stackTrace,
-      );
-      await _prefs.remove(_storageKey);
-      _cache.clear();
-      _loaded = true;
+      return true;
+    } on Object catch (error) {
+      AppLogger.warning('OperationQueue: could not read the stored blob: $error');
+      return false;
     }
   }
 
@@ -239,13 +261,29 @@ class OperationQueue {
     final int existingIndex = _cache.indexWhere(
       (PendingOperation op) => op.clientUuid == operation.clientUuid,
     );
+    final PendingOperation? previous =
+        existingIndex >= 0 ? _cache[existingIndex] : null;
     if (existingIndex >= 0) {
       _cache[existingIndex] = operation;
     } else {
       _cache.add(operation);
     }
 
-    await _persist();
+    try {
+      await _persist();
+    } on Object {
+      // الحفظ فشل (مساحة ممتلئة، أو تخزين بيرمي): بنرجّع الذاكرة زي ما كانت
+      // وبنرمي. القاعدة: العملية اللي في الذاكرة بس مش «متسجلة» — لو سبناها،
+      // الشاشة بتطبع ريسيت وتفضّي السلة والبيعة تضيع مع أول قفل للتطبيق.
+      if (previous != null) {
+        _cache[existingIndex] = previous;
+      } else {
+        _cache.removeWhere(
+          (PendingOperation op) => op.clientUuid == operation.clientUuid,
+        );
+      }
+      rethrow;
+    }
     _bump();
   }
 
@@ -326,27 +364,67 @@ class OperationQueue {
   /// interleave disk writes. Only one writer is allowed at a time.
   Future<void> _persist() {
     final Future<void> previous = _writeLock ?? Future<void>.value();
-    final Future<void> next = previous.then((_) => _writeToDisk());
+    // فشل كتابة قديمة مايقفلش الطابور: بعد ما التخزين يترجّع (المستخدم فضّى
+    // مساحة) لازم الكتابة الجديدة تعدّي. من غير `catchError` ده، الـlock
+    // بيفضل شايل future فاشل وكل `enqueue` بعده بيرمي نفس الخطأ القديم.
+    final Future<void> next =
+        previous.catchError((Object _) {}).then((_) => _writeToDisk());
     _writeLock = next;
     return next;
   }
 
+  /// بيكتب الطابور على الجهاز، **وبيرمي** لو الكتابة ما حصلتش.
+  ///
+  /// `SharedPreferences.setString` بيرجّع `false` لما التخزين يرفض (مساحة
+  /// ممتلئة على أندرويد)، وده كان بيتبلع في `try/catch` فالعملية تتحسب
+  /// متسجلة وهي مش متسجلة. النتيجة: فاتورة بتطبع ريسيت وتضيع.
   Future<void> _writeToDisk() async {
+    final Map<String, Object?> payload = <String, Object?>{
+      'version': _schemaVersion,
+      'operations': _cache
+          .map((PendingOperation op) => op.toJson())
+          .toList(growable: false),
+    };
+
+    final String encoded;
     try {
-      final Map<String, Object?> payload = <String, Object?>{
-        'version': _schemaVersion,
-        'operations': _cache
-            .map((PendingOperation op) => op.toJson())
-            .toList(growable: false),
-      };
-      final String encoded = jsonEncode(payload);
-      await _prefs.setString(_storageKey, encoded);
+      encoded = jsonEncode(payload);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'OperationQueue: could not encode the queue.',
+        error,
+        stackTrace,
+      );
+      throw OperationQueueStorageException(error);
+    }
+
+    // النسخة السليمة الحالية بتتحفظ قبل الكتابة فوقها (best-effort: فشلها
+    // مايمنعش الكتابة الأساسية).
+    try {
+      final String? previous = _prefs.getString(_storageKey);
+      if (previous != null && previous.isNotEmpty) {
+        await _prefs.setString(_backupKey, previous);
+      }
+    } on Object catch (error) {
+      AppLogger.warning('OperationQueue: backup write failed: $error');
+    }
+
+    try {
+      final Future<bool> Function(String, String) write =
+          _persistOverride ?? _prefs.setString;
+      final bool saved = await write(_storageKey, encoded);
+      if (!saved) {
+        throw const OperationQueueStorageException('setString returned false');
+      }
+    } on OperationQueueStorageException {
+      rethrow;
     } on Object catch (error, stackTrace) {
       AppLogger.error(
         'OperationQueue: persist failed.',
         error,
         stackTrace,
       );
+      throw OperationQueueStorageException(error);
     }
   }
 }

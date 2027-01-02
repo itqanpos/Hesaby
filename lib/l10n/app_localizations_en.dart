@@ -803,6 +803,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get theSaleDidNotGoThroughTryAgain =>
       'The sale did not go through. Try again.';
+
+  String get theSaleWasNotSavedNoStorage =>
+      'Device storage is full and the sale was NOT saved. Free some space '
+      'and record the sale again.';
   @override
   String get theSelectedBranchIsNotAvailablePickItAgain =>
       'The selected branch is not available. Pick it again.';
