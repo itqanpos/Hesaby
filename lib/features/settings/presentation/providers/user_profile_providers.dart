@@ -1,11 +1,16 @@
 // lib/features/settings/presentation/providers/user_profile_providers.dart
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show SupabaseClient;
 
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../data/profile_cache.dart';
 import '../../data/repositories/user_profile_repository_impl.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/user_profile_repository.dart';
@@ -32,15 +37,36 @@ class UserProfileNotifier extends AsyncNotifier<UserProfile?> {
     _isDisposed = false;
     ref.onDispose(() => _isDisposed = true);
 
-    final bool isAuthenticated = ref.watch(
-      authProvider.select((AuthState s) => s.isAuthenticated),
-    );
-
-    if (!isAuthenticated) {
+    final AuthState auth = ref.watch(authProvider);
+    if (!auth.isAuthenticated) {
       return null;
     }
 
-    return ref.read(userProfileRepositoryProvider).getMyProfile();
+    final String? userId = auth.session?.userId;
+
+    try {
+      final UserProfile profile =
+          await ref.read(userProfileRepositoryProvider).getMyProfile();
+      // الحفظ في الخلفية: فتح التطبيق ما بيستناش القرص.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null) {
+        unawaited(saveCachedProfile(cache, profile));
+      }
+      return profile;
+    } on Object {
+      // أوفلاين: البروفايل المحفوظ بيفتح التطبيق. الراوتر بيمنع كل الشاشات
+      // لحد ما البروفايل يتحمّل، فمن غيره التطبيق ما بيفتحش خالص والنت
+      // مقطوع — وده بالظبط اللي محمد طلبه.
+      final JsonLocalCache? cache =
+          await _cacheForFallback(ref);
+      final UserProfile? cached =
+          cache == null || userId == null
+              ? null
+              : loadCachedProfile(cache, userId: userId);
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
 
   /// Updates the current user's profile and refreshes the state.
@@ -82,3 +108,19 @@ final AsyncNotifierProvider<UserProfileNotifier, UserProfile?>
     AsyncNotifierProvider<UserProfileNotifier, UserProfile?>(
   UserProfileNotifier.new,
 );
+
+/// الكاش في مسار الفشل.
+///
+/// أول ثانية في حياة التطبيق المزوّد ممكن يكون لسه بيحمّل، وساعتها
+/// `valueOrNull` بيرجّع `null` — يعني كاش موجود ومش مقروء. في مسار الفشل
+/// (ومفيش حاجة تانية نعرضها) بنستناه؛ الاستنى هنا مش بيسيب Timer لأنه من غير
+/// سقف زمني.
+Future<JsonLocalCache?> _cacheForFallback(Ref ref) async {
+  final JsonLocalCache? loaded = ref.read(jsonLocalCacheProvider).valueOrNull;
+  if (loaded != null) return loaded;
+  try {
+    return await ref.read(jsonLocalCacheProvider.future);
+  } on Object {
+    return null;
+  }
+}

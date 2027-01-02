@@ -6,10 +6,13 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/storage/preferences_storage.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../data/company_context_cache.dart';
 import '../../data/datasources/company_remote_datasource.dart';
 import '../../data/repositories/company_repository_impl.dart';
 import '../../domain/entities/branch.dart';
@@ -496,12 +499,32 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
         preloadedBranches = results[1] as List<Branch>?;
       } on TimeoutException {
         if (_isDisposed) return;
+        if (await _restoreFromCache(
+          savedCompanyId: savedCompanyId,
+          savedBranchId: savedBranchId,
+        )) {
+          return;
+        }
+        if (_isDisposed) return;
         state = state.copyWith(
           status: CompanyContextStatus.error,
           companiesFailure: CompanyFailureType.network,
         );
         return;
       } on CompanyException catch (error) {
+        if (_isDisposed) {
+          return;
+        }
+        // خطأ شبكة أو خطأ مش معروف: الشركات المحفوظة كفاية للإقلاع أوفلاين.
+        // رفض مؤكد من السيرفر (مش مصرّح) ما بنغطيهوش بكاش.
+        if ((error.type == CompanyFailureType.network ||
+                error.type == CompanyFailureType.unknown) &&
+            await _restoreFromCache(
+              savedCompanyId: savedCompanyId,
+              savedBranchId: savedBranchId,
+            )) {
+          return;
+        }
         if (_isDisposed) {
           return;
         }
@@ -515,6 +538,9 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
       if (_isDisposed) {
         return;
       }
+
+      // نسخة على الجهاز لفتح التطبيق من غير نت. الحفظ في الخلفية.
+      unawaited(_saveToCache(companies, preloadedBranches));
 
       if (companies.isEmpty) {
         await _safeRemove(_currentCompanyIdKey);
@@ -589,7 +615,7 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
     List<Branch>? preloaded,
   }) async {
     try {
-      final List<Branch> branches;
+      List<Branch> branches;
       if (preloaded != null) {
         branches = preloaded;
       } else {
@@ -601,11 +627,19 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
         } on TimeoutException {
           if (_isDisposed) return;
           if (state.currentCompany?.id != company.id) return;
-          state = state.copyWith(
-            isLoadingBranches: false,
-            branchesFailure: CompanyFailureType.network,
-          );
-          return;
+          // فروع محفوظة على الجهاز: الشركة تفضل مختارة بقايمة فروع حقيقية
+          // بدل ما الشاشة تفضل من غير فرع خالص.
+          final List<Branch>? cached =
+              await _cachedBranchesFor(company.id);
+          if (cached != null && cached.isNotEmpty) {
+            branches = cached;
+          } else {
+            state = state.copyWith(
+              isLoadingBranches: false,
+              branchesFailure: CompanyFailureType.network,
+            );
+            return;
+          }
         } on CompanyException catch (error) {
           if (_isDisposed) {
             return;
@@ -613,11 +647,20 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
           if (state.currentCompany?.id != company.id) {
             return;
           }
-          state = state.copyWith(
-            isLoadingBranches: false,
-            branchesFailure: error.type,
-          );
-          return;
+          final List<Branch>? cached =
+              await _cachedBranchesFor(company.id);
+          if ((error.type == CompanyFailureType.network ||
+                  error.type == CompanyFailureType.unknown) &&
+              cached != null &&
+              cached.isNotEmpty) {
+            branches = cached;
+          } else {
+            state = state.copyWith(
+              isLoadingBranches: false,
+              branchesFailure: error.type,
+            );
+            return;
+          }
         }
       }
 
@@ -628,6 +671,8 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
       if (state.currentCompany?.id != company.id) {
         return;
       }
+
+      unawaited(_saveBranchesToCache(company.id, branches));
 
       final Branch? selectedBranch = _resolveBranchSelection(
         branches: branches,
@@ -667,6 +712,90 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
         branchesFailure: CompanyFailureType.unknown,
       );
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // نسخة على الجهاز (فتح التطبيق من غير نت)
+  // ---------------------------------------------------------------------------
+
+  String? get _userId => ref.read(authProvider).session?.userId;
+
+  Future<void> _saveToCache(
+    List<Company> companies,
+    List<Branch>? branches,
+  ) async {
+    final String? userId = _userId;
+    final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
+    if (cache == null || userId == null) return;
+    await saveCachedCompanies(cache, userId: userId, companies: companies);
+    final String? companyId = state.currentCompany?.id;
+    if (branches != null && companyId != null) {
+      await saveCachedBranches(
+        cache,
+        companyId: companyId,
+        branches: branches,
+      );
+    }
+  }
+
+  Future<void> _saveBranchesToCache(
+    String companyId,
+    List<Branch> branches,
+  ) async {
+    final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
+    if (cache == null) return;
+    await saveCachedBranches(cache, companyId: companyId, branches: branches);
+  }
+
+  Future<List<Branch>?> _cachedBranchesFor(String companyId) async {
+    final JsonLocalCache? cache = await _cacheForFallback();
+    if (cache == null) return null;
+    return loadCachedBranches(cache, companyId: companyId);
+  }
+
+  /// الكاش في مسار الفشل: بنستناه لو لسه بيحمّل (أول ثانية في حياة التطبيق).
+  Future<JsonLocalCache?> _cacheForFallback() async {
+    final JsonLocalCache? loaded =
+        ref.read(jsonLocalCacheProvider).valueOrNull;
+    if (loaded != null) return loaded;
+    try {
+      return await ref.read(jsonLocalCacheProvider.future);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// بيفتح التطبيق بالشركات المحفوظة. `true` يعني الحالة اتظبطت ومش محتاجين
+  /// نعرض خطأ.
+  Future<bool> _restoreFromCache({
+    required String? savedCompanyId,
+    required String? savedBranchId,
+  }) async {
+    final String? userId = _userId;
+    final JsonLocalCache? cache = await _cacheForFallback();
+    if (cache == null || userId == null) return false;
+
+    final List<Company>? cached = loadCachedCompanies(cache, userId: userId);
+    if (cached == null || cached.isEmpty) return false;
+
+    final Company? selected = _resolveCompanySelection(
+      companies: cached,
+      savedCompanyId: savedCompanyId,
+    );
+
+    if (_isDisposed) return true;
+
+    state = CompanyContextState(
+      status: CompanyContextStatus.ready,
+      companies: cached,
+      currentCompany: selected,
+      isLoadingBranches: selected != null,
+    );
+
+    if (selected == null) return true;
+
+    await _loadBranchesFor(selected, savedBranchId: savedBranchId);
+    return true;
   }
 
   Future<void> _resetContext() async {
