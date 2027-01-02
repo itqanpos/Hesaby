@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/companies/presentation/providers/company_context_provider.dart';
+import '../../features/pos/data/pos_stock_snapshot.dart';
+import '../../features/pos/presentation/widgets/pos_results_list.dart'
+    show posStockMapProvider;
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import 'network_status_provider.dart';
 import 'operation_processor.dart';
@@ -42,7 +45,16 @@ class OperationTriggerService {
         _ref.read(operationProcessorProvider);
     if (processor == null || processor.isRunning) return;
 
-    await processor.processAll(companyId: companyId);
+    final int delivered = await processor.processAll(companyId: companyId);
+    if (delivered <= 0) return;
+
+    // **رصيد المخزون على الجهاز بقى قديم.** المزامنة كتبت حركات مخزون على
+    // السيرفر، ولقطة الرصيد اللي حارس «ممنوع البيع أكتر من الموجود» بيقرا
+    // منها لسه على أرقام ما قبل المزامنة. وأخطر من كده: العملية خرجت من
+    // الطابور، فالمتاح اللي بيتحسب (الرصيد − المحجوز) بيزيد من غير ما البضاعة
+    // تزيد فعلًا. لازم اللقطة تتحدّث بعد كل مزامنة ناجحة.
+    _ref.invalidate(posStockSnapshotProvider);
+    _ref.invalidate(posStockMapProvider);
   }
 }
 
