@@ -20,6 +20,7 @@ import '../features/settings/presentation/providers/company_settings_providers.d
 import '../l10n/app_localizations.dart';
 import '../l10n/arabic_localizations.dart';
 import '../l10n/app_localizations_ar.dart';
+import '../shared/widgets/offline_cache_warmer.dart';
 import '../shared/widgets/shift_status_refresher.dart';
 import '../features/cash/presentation/widgets/shift_auto_policy.dart';
 import 'config/app_constants.dart';
@@ -104,7 +105,12 @@ class HesabiApp extends ConsumerWidget {
           // زي مستمع الحالة: بتشتغل أول ما الإعدادات والشركة يبقوا جاهزين،
           // مش جوّه شاشة معيّنة.
             child: ShiftAutoPolicy(
-              child: child ?? const SizedBox.shrink(),
+              // تسخين كاش الأوفلاين بعد الإقلاع: من غيره أول فتحة أونلاين
+              // على جهاز ما فتحش شاشة البيع بتسيب لقطة المخزون فاضية،
+              // والبيع كله يتقفل أوفلاين.
+              child: OfflineCacheWarmer(
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );

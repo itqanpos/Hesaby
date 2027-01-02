@@ -13,6 +13,7 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
+import '../../data/pos_stock_snapshot.dart';
 import '../state/pos_providers.dart';
 import 'pos_duplicate_line_dialog.dart';
 import '../../../../core/utils/formatters.dart';
@@ -400,10 +401,16 @@ Future<double?> _fetchStockFor(WidgetRef ref, String productId) async {
     );
     if (branchId == null) return null;
 
-    // رصيد المخزن اللي نقطة البيع شغالة عليه، مش مجموع مخازن الفرع.
-    final Map<String, double> stock =
-        await ref.read(posStockMapProvider(branchId).future);
-    return stock[productId] ?? 0;
+    // لقطة الرصيد (مش خريطة الرصيد): اللقطة بترجّع `null` لما الرصيد
+    // **مش معروف**، والخريطة بترجّع خريطة فاضية — والفاضية كانت بتتقري
+    // «صفر» فيمنع إضافة كل صنف أوفلاين.
+    //
+    // القاعدة: «الرصيد صفر» يمنع، و«الرصيد مش معروف» يسمح — والكمية
+    // بتتحجز في الطابور وتتحسم على السيرفر وقت المزامنة.
+    final Map<String, double>? snapshot =
+        await ref.read(posStockSnapshotProvider(branchId).future);
+    if (snapshot == null) return null;
+    return snapshot[productId] ?? 0;
   } on Object {
     return null;
   }

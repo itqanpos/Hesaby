@@ -2,7 +2,12 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show immutable;
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -182,6 +187,15 @@ final posCostMapProvider =
   };
 });
 
+/// رصيد المخزن اللي نقطة البيع شغالة عليه، بقراءة من الجهاز لما النت يقطع.
+///
+/// **الفخ اللي كان بيوقف البيع أوفلاين:** الفشل كان بيرجّع خريطة فاضية `{}`،
+/// والخريطة الفاضية معناها لكل صنف «رصيده صفر» — فالكاشير يشوف «لا يوجد
+/// مخزون» على كل حاجة، ويفتح الصنف فيرفض الإضافة. «مش عارف» مش «صفر».
+///
+/// دلوقتي: قراءة ناجحة بتتحفظ، وفشل بيرجّع آخر نسخة محفوظة. لو مفيش نسخة
+/// خالص بترجع `{}` زي الأول (واللي بيستهلكها لازم يفرّق: شوف
+/// `posStockSnapshotProvider` اللي بيرجّع `null` لـ«مش معروف»).
 final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
   (ref, branchId) async {
     try {
@@ -210,14 +224,47 @@ final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
 
       final List<dynamic> balances =
           await ref.watch(inventoryBalancesProvider(branchId).future);
-      return <String, double>{
+      final Map<String, double> fresh = <String, double>{
         for (final dynamic b in balances)
           if (b.productId is String && b.quantityOnHand is num)
             b.productId as String: (b.quantityOnHand as num).toDouble(),
       };
+      unawaited(_saveStockMap(ref, branchId, fresh));
+      return fresh;
     } on Object {
-      return <String, double>{};
+      // أوفلاين: آخر رصيد معروف لنفس الفرع. مفيش نسخة = خريطة فاضية زي
+      // الأول (الشاشة بتعرض الشارة من غير رقم، ومش بتمنع).
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final List<Map<String, dynamic>>? rows =
+          cache?.loadList(prefix: _stockMapPrefix, companyId: branchId);
+      if (rows == null) return <String, double>{};
+      return <String, double>{
+        for (final Map<String, dynamic> row in rows)
+          if (row['product_id'] is String)
+            row['product_id'] as String:
+                (row['quantity'] as num?)?.toDouble() ?? 0,
+      };
     }
   },
 );
+
+const String _stockMapPrefix = 'pos_stock';
+
+Future<void> _saveStockMap(
+  Ref ref,
+  String branchId,
+  Map<String, double> stock,
+) async {
+  final JsonLocalCache? cache = ref.read(jsonLocalCacheProvider).valueOrNull;
+  if (cache == null) return;
+  await cache.saveList(
+    prefix: _stockMapPrefix,
+    companyId: branchId,
+    items: <Map<String, Object?>>[
+      for (final MapEntry<String, double> entry in stock.entries)
+        <String, Object?>{'product_id': entry.key, 'quantity': entry.value},
+    ],
+  );
+}
 

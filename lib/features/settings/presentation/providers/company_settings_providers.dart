@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/settings/presentation/providers/company_settings_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
+import '../../data/company_settings_cache.dart';
 import '../../data/repositories/company_settings_repository_impl.dart';
 import '../../data/services/logo_storage_service.dart';
 import '../../domain/entities/company_settings.dart';
@@ -47,7 +52,26 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
       return CompanySettings.defaults('');
     }
 
-    return ref.read(companySettingsRepositoryProvider).getSettings(companyId);
+    try {
+      final CompanySettings fresh =
+          await ref.read(companySettingsRepositoryProvider).getSettings(companyId);
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      if (cache != null) {
+        unawaited(saveCachedCompanySettings(cache, fresh));
+      }
+      return fresh;
+    } on Object {
+      // أوفلاين: الإعدادات المحفوظة. أهم رقم فيها نسبة الضريبة — من غيرها
+      // البيع بيحسب ضريبة صفر والفاتورة تطلع ناقصة.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final CompanySettings? cached = cache == null
+          ? null
+          : loadCachedCompanySettings(cache, companyId: companyId);
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
 
   /// Applies a partial update. Optimistic: publishes the new state
