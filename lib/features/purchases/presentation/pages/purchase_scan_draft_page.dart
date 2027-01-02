@@ -196,16 +196,39 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
   bool get _totalsDisagree {
     final double? printed = widget.scanned.printedTotal.value;
     if (printed == null || printed <= 0) return false;
+    // المقارنة محتاجة الخصم والضريبة مقروءين. واحد فيهم مش مقروء = الفرق
+    // ممكن يكون هو هو، فمش من حقنا نقول «مش مطابق».
+    if (!_discountReadable || !_taxReadable) return false;
     return (_netTotal - printed).abs() > 0.01;
+  }
+
+  /// الخصم المطبوع اتقرا فعلًا (حتى لو صفر).
+  bool get _discountReadable => widget.scanned.printedDiscount.value != null;
+
+  /// الضريبة المطبوعة اتقرأت فعلًا (حتى لو صفر).
+  bool get _taxReadable => widget.scanned.printedTax.value != null;
+
+  /// المطبوع مختلف عن مجموع السطور، والخصم/الضريبة **مش مقروءين**.
+  ///
+  /// هنا الفرق ممكن يكون خصم أو ضريبة الموديل ما قراهومش. مش بنطلع بانر
+  /// «مش مطابق» (ده ادعاء مش مثبت)، بس بنعلّم الخانتين «راجعني» عشان
+  /// المستخدم يبص على الفاتورة ويكتبهم.
+  bool get _totalsUnverifiable {
+    final double? printed = widget.scanned.printedTotal.value;
+    if (printed == null || printed <= 0) return false;
+    if (_discountReadable && _taxReadable) return false;
+    return (_total - printed).abs() > 0.01;
   }
 
   bool get _hasReview => _lines.any((_LineState l) => l.needsReview) ||
       widget.scanned.supplierName.needsReview ||
-      _totalsDisagree;
+      _totalsDisagree ||
+      _totalsUnverifiable;
 
   int get _reviewCount =>
       _lines.where((_LineState l) => l.needsReview).length +
-      (_totalsDisagree ? 1 : 0);
+      (_totalsDisagree ? 1 : 0) +
+      (_totalsUnverifiable ? 1 : 0);
 
   /// سطور مش مربوطة بصنف في المخزن — دي مش بتتحفظ أصلًا.
   int get _unlinkedCount =>
@@ -425,6 +448,9 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
               tax: widget.scanned.printedTax.value,
               total: _netTotal,
               mismatch: _totalsDisagree,
+              unverified: _totalsUnverifiable,
+              discountReadable: _discountReadable,
+              taxReadable: _taxReadable,
             ),
             const SizedBox(height: AppSpacing.s20),
           ],
@@ -1486,13 +1512,24 @@ class _Totals extends StatelessWidget {
     required this.tax,
     required this.total,
     required this.mismatch,
+    required this.unverified,
+    required this.discountReadable,
+    required this.taxReadable,
   });
 
   final double subtotal;
   final double discount;
   final double? tax;
   final double total;
+
+  /// المطبوع مختلف والخصم/الضريبة مقروءين → البانر.
   final bool mismatch;
+
+  /// المطبوع مختلف والخصم/الضريبة مش مقروءين → علم على الخانتين.
+  final bool unverified;
+
+  final bool discountReadable;
+  final bool taxReadable;
 
   @override
   Widget build(BuildContext context) {
@@ -1523,6 +1560,9 @@ class _Totals extends StatelessWidget {
                 child: _TotalPair(
                   label: 'الضريبة',
                   value: tax == null ? '—' : AppFormatters.money(tax!),
+                  // «مش مقروءة» بس: اسم الخانة فوقها، والعلم الطويل بياخد
+                  // تلات سطور في عمود بعرض التلت.
+                  reviewLabel: unverified && !taxReadable ? 'مش مقروءة' : null,
                 ),
               ),
               Expanded(
@@ -1534,7 +1574,7 @@ class _Totals extends StatelessWidget {
               ),
             ],
           ),
-          if (discount > 0)
+          if (discount > 0 || (unverified && !discountReadable))
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s6),
               child: Row(
@@ -1548,13 +1588,26 @@ class _Totals extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.s6),
                   Text(
-                    AppFormatters.money(discount),
+                    discountReadable
+                        ? AppFormatters.money(discount)
+                        : '—',
                     style: TextStyle(
                       fontSize: AppFontSize.f12,
                       fontWeight: FontWeight.w700,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  if (unverified && !discountReadable) ...<Widget>[
+                    const SizedBox(width: AppSpacing.s6),
+                    // Flexible: العلم نص طويل، وعلى شاشة ضيقة لازم يلتف مش
+                    // يطلع برة الصف.
+                    const Flexible(
+                      child: _Flag(
+                        text: 'مش مقروء',
+                        color: AppColors.warning,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1575,11 +1628,15 @@ class _TotalPair extends StatelessWidget {
     required this.label,
     required this.value,
     this.emphasized = false,
+    this.reviewLabel,
   });
 
   final String label;
   final String value;
   final bool emphasized;
+
+  /// القراءة ما وصلتش للخانة دي: بنعلّمها بدل ما نعتبر الفاضي صفر.
+  final String? reviewLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -1604,6 +1661,12 @@ class _TotalPair extends StatelessWidget {
               ? theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)
               : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
+        // العلم تحت القيمة مش بين العنوان والقيمة: الأرقام في التلات خانات
+        // لازم تفضل على نفس السطر عشان تتقري مع بعض.
+        if (reviewLabel != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.s2),
+          _Flag(text: reviewLabel!, color: AppColors.warning),
+        ],
       ],
     );
   }

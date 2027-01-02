@@ -32,7 +32,11 @@ final List<Product> _catalog = <Product>[
   _product('p2', 'أقلام جاف أزرق', cost: 4.5),
 ];
 
-ScannedInvoice _scanned({double? printedTotal, double? printedDiscount}) =>
+ScannedInvoice _scanned({
+  double? printedTotal,
+  double? printedDiscount,
+  double? printedTax,
+}) =>
     ScannedInvoice(
       supplierName: const ScannedField<String>.empty(),
       invoiceNumber:
@@ -41,7 +45,9 @@ ScannedInvoice _scanned({double? printedTotal, double? printedDiscount}) =>
       printedTotal: printedTotal == null
           ? const ScannedField<double>.empty()
           : ScannedField<double>(value: printedTotal, confidence: 0.9),
-      printedTax: const ScannedField<double>.empty(),
+      printedTax: printedTax == null
+          ? const ScannedField<double>.empty()
+          : ScannedField<double>(value: printedTax, confidence: 0.9),
       printedDiscount: printedDiscount == null
           ? const ScannedField<double>.empty()
           : ScannedField<double>(value: printedDiscount, confidence: 0.9),
@@ -124,13 +130,52 @@ void main() {
     expect(find.textContaining('120.00'), findsNothing);
   });
 
-  testWidgets('مجموع السطور مش مطابق للمطبوع بيتعلّم', (WidgetTester tester) async {
-    await _pump(tester, scanned: _scanned(printedTotal: 999));
+  testWidgets(
+      'مطبوع مختلف + خصم/ضريبة مقروءين: البانر بيظهر', (WidgetTester tester) async {
+    // الخصم والضريبة اتقروا (صفر مقروء)، والسطور 220 مقابل مطبوع 999 —
+    // الفرق مش مفسّر بحاجة، فالبانر بيظهر.
+    await _pump(
+      tester,
+      scanned: _scanned(printedTotal: 999, printedDiscount: 0, printedTax: 0),
+    );
 
     expect(
       find.text('مجموع السطور مش مطابق للمطبوع — راجعني'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'مطبوع مختلف + خصم/ضريبة مش مقروءين: مفيش بانر وعلم على الخانتين',
+      (WidgetTester tester) async {
+    // الموديل ما قراش الخصم ولا الضريبة، فمش من حقنا نقول «مش مطابق»: الفرق
+    // ممكن يكون هو هو. بدل الادعاء، الخانتين بيتعلّموا «راجعني».
+    await _pump(tester, scanned: _scanned(printedTotal: 999));
+
+    expect(
+      find.text('مجموع السطور مش مطابق للمطبوع — راجعني'),
+      findsNothing,
+    );
+    // الخانتين ظاهرين ومعلمين.
+    expect(find.text('الضريبة'), findsOneWidget);
+    expect(find.text('الخصم'), findsOneWidget);
+    expect(find.text('مش مقروءة'), findsOneWidget);
+    expect(find.text('مش مقروء'), findsOneWidget);
+  });
+
+  testWidgets('الخصم مقروء والضريبة مش مقروءة: مفيش بانر', (WidgetTester tester) async {
+    await _pump(
+      tester,
+      scanned: _scanned(printedTotal: 999, printedDiscount: 20),
+    );
+
+    expect(
+      find.text('مجموع السطور مش مطابق للمطبوع — راجعني'),
+      findsNothing,
+    );
+    // الضريبة بس هي اللي مش مقروءة، فالعلم عليها لوحدها.
+    expect(find.text('مش مقروءة'), findsOneWidget);
+    expect(find.text('مش مقروء'), findsNothing);
   });
 
   testWidgets('فاتورة فيها خصم: الصافي بيطابق المطبوع وما بيتعلّمش',
