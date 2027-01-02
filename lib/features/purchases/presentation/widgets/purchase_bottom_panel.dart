@@ -98,6 +98,11 @@ class _PurchaseBottomPanelState
     final ColorScheme scheme = theme.colorScheme;
     final PurchaseCart cart = ref.watch(purchaseCartProvider);
 
+    // «آجل»: الفاتورة كلها على حساب المورد، فخانة «المدفوع» مقفولة على صفر
+    // (المبلغ بيتسجل بعدين كدفعة مورد). بدون القفل ده الخانة كانت هتقبل رقم
+    // والطريقة تفضل credit، والقاعدة بترفض دفعة مورد بطريقة credit.
+    final bool isCredit = cart.paymentMethod == 'credit';
+
     // لو المبلغ المدفوع اتغيّر من مكان تاني (تحميل مسودة، إعادة بناء الشاشة)،
     // الخانة تتحدّث معاه. وإحنا مش بنلمس النص وهو متعلم/مكتوب فيه.
     ref.listen<PurchaseCart>(purchaseCartProvider, (PurchaseCart? prev, PurchaseCart next) {
@@ -161,7 +166,9 @@ class _PurchaseBottomPanelState
                   child: TextFormField(
                     controller: _paidAmountController,
                     focusNode: _paidFocus,
-                    enabled: !widget.isSubmitting && !widget.paidAmountLocked,
+                    enabled: !widget.isSubmitting &&
+                        !widget.paidAmountLocked &&
+                        !isCredit,
                     // الضغط على الخانة بيعلّم الرقم كله، فأول رقم بيكتبه
                     // المستخدم بيستبدله — قبل كده الأرقام كانت بتتضاف على
                     // اللي موجود (500 بقت 550000 على إجمالي 500).
@@ -254,6 +261,10 @@ class _PurchaseBottomPanelState
                         value: 'bank_transfer',
                         child: Text('تحويل بنكي'),
                       ),
+                      DropdownMenuItem<String>(
+                        value: 'credit',
+                        child: Text('آجل'),
+                      ),
                     ],
                     onChanged: widget.isSubmitting
                         ? null
@@ -266,6 +277,31 @@ class _PurchaseBottomPanelState
                 ),
               ],
             ),
+
+            if (isCredit)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.schedule,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: AppSpacing.s6),
+                    Expanded(
+                      child: Text(
+                        'فاتورة آجلة: رصيد المورد هيزيد بقيمة الفاتورة، '
+                        'والمدفوع يتسجل بعدين من كشف حساب المورد أو من الفاتورة.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
             const SizedBox(height: AppSpacing.s8),
 

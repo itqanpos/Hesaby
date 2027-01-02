@@ -39,6 +39,8 @@ String purchasePaymentMethodLabel(String method) {
       return 'تحويل بنكي';
     case 'instapay':
       return 'InstaPay';
+    case 'credit':
+      return 'آجل';
     default:
       return method;
   }

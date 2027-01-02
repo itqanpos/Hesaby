@@ -306,6 +306,19 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       _snack('المبلغ المدفوع مينفعش يكون سالب.');
       return;
     }
+
+    // «آجل» معناها الفاتورة كلها على حساب المورد. مدفوع أكبر من صفر مع الطريقة
+    // دي كان هيكتب دفعة مورد بطريقة credit، والـCHECK على
+    // supplier_payments.payment_method بيرفضها، فبنوقف قبل الطلب ونقول الحل.
+    if (cart.paymentMethod == 'credit' && cart.paidAmount > 0.005) {
+      _blockSave(
+        title: 'آجل معناها مفيش دفع',
+        message: 'المدفوع ${AppFormatters.money(cart.paidAmount)} '
+            'والطريقة «آجل». سجّل المدفوع بطريقة دفع فعلية، أو خلّي المدفوع '
+            'صفر واحفظها آجل وسجّل الدفعة بعدين من كشف حساب المورد.',
+      );
+      return;
+    }
     if (cart.paidAmount > cart.total + 0.005) {
       _blockSave(
         title: 'المبلغ المدفوع أكبر من إجمالي الفاتورة',

@@ -128,12 +128,18 @@ class PurchaseCartNotifier extends Notifier<PurchaseCart> {
   }
 
   void setPaymentMethod(String value) {
-    // الطريقة النقدية (أو أي طريقة دفع فعلية) مع خانة «المدفوع» فاضية معناها
-    // إن الفاتورة اندفعت بالكامل. قبل كده كانت بتتحفظ آجل: مدفوع 0.00،
-    // المورد «عليه» الإجمالي، والقيد 1301 / 2201 بدل 1301 / 1101.
+    // «آجل» معناها الفاتورة كلها على حساب المورد: مفيش دفع دلوقتي، والدفع
+    // بيتسجل بعدين من كشف حساب المورد أو من الفاتورة. فاختيارها بيصفّر
+    // المدفوع، وإلا كان رقم قديم المستخدم كتبه قبل ما يغيّر الطريقة هيفضل
+    // ملزوق في فاتورة المفروض إنها مش مدفوعة.
+    //
+    // أي طريقة دفع فعلية مع خانة «المدفوع» فاضية معناها إن الفاتورة اندفعت
+    // بالكامل. قبل كده كانت بتتحفظ آجل: مدفوع 0.00، المورد «عليه» الإجمالي،
+    // والقيد 1301 / 2201 بدل 1301 / 1101.
     final bool paying = value != 'credit';
-    final double paid =
-        (paying && state.paidAmount == 0) ? state.total : state.paidAmount;
+    final double paid = !paying
+        ? 0
+        : (state.paidAmount == 0 ? state.total : state.paidAmount);
     state = state.copyWith(paymentMethod: value, paidAmount: paid);
   }
 
