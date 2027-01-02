@@ -7,6 +7,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hesabi/features/auth/domain/entities/auth_session.dart';
 import 'package:hesabi/features/auth/domain/usecases/get_current_session.dart';
@@ -34,6 +35,10 @@ class _ScriptedGetCurrentSession implements GetCurrentSession {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   test('محاولة فاشلة واحدة مش بتطلّع المستخدم — بيتجرب تاني وينجح',
       () async {
     final _ScriptedGetCurrentSession useCase = _ScriptedGetCurrentSession(1);

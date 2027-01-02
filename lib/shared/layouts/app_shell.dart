@@ -15,6 +15,7 @@ import '../../features/sales/presentation/providers/customers_live_provider.dart
 import '../widgets/company_status_banner.dart';
 import '../widgets/device_limit_gate.dart';
 import '../widgets/sync_status_indicator.dart';
+import '../widgets/offline_mode_banner.dart';
 import 'app_navigation.dart';
 import 'app_top_bar.dart';
 import 'page_action.dart';
@@ -177,6 +178,9 @@ class AppShell extends ConsumerWidget {
             const AppUpdateBanner(),
             const CompanyStatusBanner(),
             const SyncStatusIndicator(),
+            // وضع أوفلاين (هوية محفوظة، من غير جلسة سيرفر): لازم يبان فوق كل
+            // الشاشات، مش في شاشة واحدة.
+            const OfflineModeBanner(),
           ],
           Expanded(
             child: Center(

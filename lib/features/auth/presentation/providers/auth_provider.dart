@@ -11,6 +11,7 @@ import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
+import '../../data/offline_identity_store.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -37,6 +38,7 @@ class AuthState extends Equatable {
     required this.status,
     this.session,
     this.requiresPasswordReset = false,
+    this.isOffline = false,
   });
 
   const AuthState.unknown() : this(status: AuthStatus.unknown);
@@ -45,14 +47,23 @@ class AuthState extends Equatable {
   const AuthState.authenticated(
     AuthSession session, {
     bool requiresPasswordReset = false,
+    bool isOffline = false,
   }) : this(
           status: AuthStatus.authenticated,
           session: session,
           requiresPasswordReset: requiresPasswordReset,
+          isOffline: isOffline,
         );
 
   final AuthStatus status;
   final AuthSession? session;
+
+  /// التطبيق فتح بهوية محفوظة لأن الشبكة مقطوعة والتوكن منتهي.
+  ///
+  /// مش جلسة سيرفر: مفيش توكن صالح في اليد، فمفيش أي طلب شبكة بيمشي بيها.
+  /// المسموح: قراءة من الكاش، والبيع بيتسجل في الطابور. أي حاجة محتاجة
+  /// السيرفر بتقول للمستخدم إنها محتاجة نت — بدل ما ترمي خطأ صلاحية.
+  final bool isOffline;
 
   /// المستخدم داخل من لينك «إعادة تعيين كلمة المرور»: لازم يحدد باسورد
   /// جديد قبل ما يكمل في التطبيق.
@@ -63,7 +74,8 @@ class AuthState extends Equatable {
   bool get isUnauthenticated => status == AuthStatus.unauthenticated;
 
   @override
-  List<Object?> get props => <Object?>[status, session, requiresPasswordReset];
+  List<Object?> get props =>
+      <Object?>[status, session, requiresPasswordReset, isOffline];
 }
 
 final Provider<AuthRemoteDataSource> authRemoteDataSourceProvider =
@@ -102,9 +114,12 @@ class AuthNotifier extends Notifier<AuthState> {
         repository.authStateChanges.listen(
       _applySession,
       onError: (Object error, StackTrace stackTrace) {
+        // خطأ في تجديد التوكن (شبكة/سيرفر مش متاح): مش دليل على إن الحساب
+        // خرج. لو فيه هوية محفوظة بنفتح بوضع أوفلاين؛ الرفض المؤكد من
+        // السيرفر بييجي كـ`signedOut` مش كخطأ.
         AppLogger.error('Auth stream error', error, stackTrace);
         if (_isDisposed) return;
-        state = const AuthState.unauthenticated();
+        unawaited(_fallBackToOfflineOrSignedOut());
       },
     );
 
@@ -146,6 +161,7 @@ class AuthNotifier extends Notifier<AuthState> {
         password: password,
       );
       if (_isDisposed) return null;
+      unawaited(OfflineIdentityStore.save(session.userId, session.email));
       state = AuthState.authenticated(session);
       return null;
     } on AuthException catch (error) {
@@ -180,6 +196,7 @@ class AuthNotifier extends Notifier<AuthState> {
         return AuthSignUpResult.needsEmailConfirmation;
       }
 
+      unawaited(OfflineIdentityStore.save(session.userId, session.email));
       state = AuthState.authenticated(session);
       return null;
     } on AuthException catch (error) {
@@ -199,6 +216,8 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<AuthFailureType?> logout() async {
     try {
       await ref.read(logoutUseCaseProvider)();
+      // خروج مقصود: الهوية المحفوظة بتتمسح، فمفيش فتح أوفلاين بعد كده.
+      await OfflineIdentityStore.clear();
       if (_isDisposed) return null;
       state = const AuthState.unauthenticated();
       return null;
@@ -277,7 +296,7 @@ class AuthNotifier extends Notifier<AuthState> {
         );
         if (_isDisposed || !state.isUnknown) return;
         if (attempt >= kSessionRestoreAttempts) {
-          state = const AuthState.unauthenticated();
+          await _fallBackToOfflineOrSignedOut();
           return;
         }
         await Future<void>.delayed(kSessionRestoreRetryDelay);
@@ -286,8 +305,39 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// مفيش جلسة حقيقية: نفتح بهوية محفوظة (أوفلاين) ولا نوديه الدخول؟
+  ///
+  /// الفرق بين الحالتين هو **مصدر الفشل**: الشبكة مقطوعة أو التوكن منتهي
+  /// ومش قادرين نجدده → الهوية المحفوظة تفتح التطبيق في وضع أوفلاين.
+  /// السيرفر رفض الجلسة (توكن ملغي/محظور/خروج) → الهوية بتتمسح وبنروح
+  /// الدخول. الرفض بييجي كـ`signedOut`، واللي بيوصل هنا خطأ مش رفض.
+  Future<void> _fallBackToOfflineOrSignedOut() async {
+    if (_isDisposed) return;
+    final OfflineIdentity? identity = await OfflineIdentityStore.load();
+    if (_isDisposed) return;
+    if (identity == null) {
+      state = const AuthState.unauthenticated();
+      return;
+    }
+    AppLogger.warning(
+      'Auth: no live session — opening in offline mode for ${identity.userId}.',
+    );
+    state = AuthState.authenticated(
+      AuthSession(userId: identity.userId, email: identity.email),
+      isOffline: true,
+      requiresPasswordReset: state.requiresPasswordReset,
+    );
+  }
+
   void _applySession(AuthSession? session) {
     if (_isDisposed) return;
+    if (session != null) {
+      unawaited(OfflineIdentityStore.save(session.userId, session.email));
+    } else if (!state.isOffline) {
+      // `signedOut` من السيرفر (توكن ملغي/محظور): الهوية المحفوظة بتتمسح،
+      // والفتح الأوفلاين اللي بعدها مرفوض.
+      unawaited(OfflineIdentityStore.clear());
+    }
     // علامة إعادة التعيين بتفضل شغّالة عبر تحديثات الجلسة: السوپابيس بتبعت
     // signedIn وpasswordRecovery ورا بعض في نفس اللينك، فلو مسحناها مع
     // signedIn المستخدم كان هيعدّي شاشة الباسورد الجديد.
