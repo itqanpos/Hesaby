@@ -19,6 +19,7 @@ import 'package:hesabi/features/auth/domain/entities/auth_session.dart';
 import 'package:hesabi/features/auth/presentation/providers/auth_provider.dart';
 import 'package:hesabi/features/companies/data/company_context_cache.dart';
 import 'package:hesabi/features/companies/domain/entities/branch.dart';
+import 'package:hesabi/features/companies/domain/entities/company_member.dart';
 import 'package:hesabi/features/companies/domain/entities/company.dart';
 import 'package:hesabi/features/companies/domain/repositories/company_repository.dart';
 import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
@@ -73,6 +74,21 @@ Branch _branch({String id = 'b-1'}) => Branch(
       isActive: true,
       createdAt: DateTime(2026, 5, 1),
       updatedAt: DateTime(2026, 12, 20),
+    );
+
+CompanyMember _member() => CompanyMember(
+      id: 'm-1',
+      companyId: 'c-1',
+      userId: _userId,
+      role: 'owner',
+      isActive: true,
+      deniedPermissions: const <String>['reports.delete'],
+      displayName: 'محمد',
+      email: 'm@example.com',
+      phone: '01000000000',
+      restWeekday: 5,
+      createdAt: DateTime(2026, 5, 1),
+      updatedAt: DateTime(2026, 12, 1),
     );
 
 UserProfile _profile() => UserProfile(
@@ -134,6 +150,22 @@ void main() {
     test('البروفايل: كل الحقول', () {
       final UserProfile original = _profile();
       expect(decodeUserProfile(encodeUserProfile(original)), original);
+    });
+
+    test('العضوية: كل الحقول، ومستخدم تاني مايشوفهاش', () async {
+      final JsonLocalCache cache = await _cache();
+      final CompanyMember member = _member();
+
+      await saveCachedMember(cache, companyId: 'c-1', member: member);
+
+      final CompanyMember? back =
+          loadCachedMember(cache, companyId: 'c-1', userId: _userId);
+      expect(back, member);
+      // الجهاز ممكن يتنقل بين حسابات: عضوية مستخدم تاني ما تصلحش.
+      expect(
+        loadCachedMember(cache, companyId: 'c-1', userId: 'u-2'),
+        isNull,
+      );
     });
 
     test('قايمة شركات وفروع بتتحفظ وتترجع زي ما هي', () async {

@@ -27,6 +27,20 @@ import 'pending_operation.dart';
 ///
 /// **Return value:** the generated client UUID, or `null` if the write
 /// could not be queued (e.g. no company selected, queue not ready).
+/// العملية ما اتسجلتش على الجهاز، والسبب مفهوم للمستخدم.
+///
+/// `null` الصامت كان بيخلي الديالوج يقول «تعذّر إتمام البيعة» من غير سبب،
+/// والمستخدم يعيد المحاولة بلا فايدة. الحالة الأشهر: مفيش سياق شركة على
+/// الجهاز (التطبيق ما اشتغلش أونلاين مرة بعد التحديث).
+class OfflineWriteException implements Exception {
+  const OfflineWriteException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'OfflineWriteException: $reason';
+}
+
 abstract final class OfflineWriter {
   static const Uuid _uuid = Uuid();
 
@@ -109,7 +123,7 @@ abstract final class OfflineWriter {
         if (payments.isNotEmpty) 'payments': payments,
       },
       // البيعة أهم عملية في التطبيق: فشل حفظها لازم يوصل للشاشة.
-      rethrowStorageFailure: true,
+      failLoudly: true,
     );
   }
 
@@ -309,12 +323,12 @@ abstract final class OfflineWriter {
     required PendingOperationType type,
     required Map<String, Object?> payload,
     String? clientUuid,
-    /// فشل التخزين بيطلع للشاري بدل ما يتحوّل `null`.
+    /// أي فشل في التسجيل بيطلع كاستثناء بدل `null` صامت.
     ///
-    /// `null` معناها «مفيش شركة» أو «الطابور لسه مش جاهز»؛ فشل الحفظ معناه
-    /// «البيعة مش على الجهاز» — والشاشة لازم تفرّق بينهم عشان تقول للكاشير
-    /// الحقيقة بدل «تعذّر إتمام البيع».
-    bool rethrowStorageFailure = false,
+    /// `null` معناها «اتسجلت ولا لأ؟ مش عارف». الشاشة لازم تفرّق: مفيش
+    /// سياق شركة، الطابور لسه مش جاهز، ولا التخزين رفض الحفظ — كل واحد ليه
+    /// رسالة مختلفة للكاشير.
+    bool failLoudly = false,
   }) async {
     final String? companyId =
         ref.read(companyContextProvider).currentCompany?.id;
@@ -323,6 +337,9 @@ abstract final class OfflineWriter {
         'OfflineWriter: no company selected — cannot enqueue '
         '${type.name}.',
       );
+      if (failLoudly) {
+        throw const OfflineWriteException('no_company_context');
+      }
       return null;
     }
 
@@ -332,6 +349,9 @@ abstract final class OfflineWriter {
       AppLogger.warning(
         'OfflineWriter: queue not ready — cannot enqueue ${type.name}.',
       );
+      if (failLoudly) {
+        throw const OfflineWriteException('queue_not_ready');
+      }
       return null;
     }
 
@@ -351,7 +371,7 @@ abstract final class OfflineWriter {
       );
       return uuid;
     } on OperationQueueStorageException {
-      if (rethrowStorageFailure) rethrow;
+      if (failLoudly) rethrow;
       AppLogger.error(
         'OfflineWriter: storage refused the ${type.name} — not saved.',
         const OperationQueueStorageException('storage refused'),

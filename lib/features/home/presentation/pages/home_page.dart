@@ -11,7 +11,9 @@ import '../../../../shared/layouts/app_navigation.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/responsive/responsive_helper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -99,6 +101,25 @@ class HomeContextArea extends ConsumerWidget {
     }
 
     if (state.companiesFailure != null && state.companies.isEmpty) {
+      // أوفلاين ومن غير نسخة محفوظة: دي مش مشكلة شبكة عابرة، دي «التطبيق
+      // عمره ما جهّز بياناته على الجهاز». الرسالة لازم تقول الخطوة اللي
+      // بتفتح الوضع الأوفلاين، مش «تعذّر تحميل» اللي بتخلّي المستخدم يعيد
+      // المحاولة بلا فايدة.
+      final bool offline = ref.watch(isOnlineProvider) == false ||
+          ref.watch(authProvider.select((AuthState s) => s.isOffline));
+      final bool noCacheYet = state.companiesFailure == CompanyFailureType.network;
+
+      if (offline && noCacheYet) {
+        return AppErrorView(
+          title: 'محتاج نت مرة واحدة عشان تجهّز البيانات',
+          message: 'التطبيق بيشتغل أوفلاين بعد أول فتحة والنت شغال. '
+              'افتح التطبيق مرة والنت شغال عشان يجهّز بيانات الشركة والفروع، '
+              'وبعدها هيشتغل من غير نت.',
+          retryLabel: 'إعادة المحاولة',
+          onRetry: () => ref.read(companyContextProvider.notifier).refresh(),
+        );
+      }
+
       return AppErrorView(
         title: 'تعذّر تحميل بيانات الشركات',
         message: _failureMessage(state.companiesFailure!),

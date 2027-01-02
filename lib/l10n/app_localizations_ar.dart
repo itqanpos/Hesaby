@@ -790,6 +790,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get theSaleDidNotGoThroughTryAgain =>
       'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.';
 
+  String get theAppNeedsOneOnlineOpen =>
+      'التطبيق لسه ما جهّزش بيانات الشركة على الجهاز. افتح التطبيق مرة '
+      'والنت شغال، وبعدها البيع هيشتغل أوفلاين.';
+
   String get theSaleWasNotSavedNoStorage =>
       'مساحة التخزين على الجهاز اتملّت، والبيعة ما اتسجلتش. فضّي مساحة على '
       'الجهاز (صور أو تطبيقات مش مستخدمة) وبعدها سجّل البيعة تاني.';

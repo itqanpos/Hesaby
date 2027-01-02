@@ -1599,6 +1599,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         L10n.current.couldNotReadTheInvoiceDataTryAgainLater,
       SalesFailureType.serverOutOfDate =>
         L10n.current.theServerIsBehindTheAppTryAgain,
+      SalesFailureType.offlineNotReady =>
+        L10n.current.theAppNeedsOneOnlineOpen,
       SalesFailureType.storageFull =>
         L10n.current.theSaleWasNotSavedNoStorage,
       SalesFailureType.unknown => L10n.current.thatDidNotGoThroughTryAgain,

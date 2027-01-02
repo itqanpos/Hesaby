@@ -804,6 +804,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theSaleDidNotGoThroughTryAgain =>
       'The sale did not go through. Try again.';
 
+  String get theAppNeedsOneOnlineOpen =>
+      'This device has no saved company data yet. Open the app once with '
+      'internet, then offline selling will work.';
+
   String get theSaleWasNotSavedNoStorage =>
       'Device storage is full and the sale was NOT saved. Free some space '
       'and record the sale again.';

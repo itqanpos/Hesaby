@@ -3,9 +3,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import 'dart:async';
+
+import '../../../../core/cache/json_local_cache.dart';
+import '../../../../core/cache/local_cache_provider.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../data/company_context_cache.dart';
 import '../../data/datasources/company_members_remote_datasource.dart';
 import '../../data/repositories/company_members_repository_impl.dart';
 import '../../domain/entities/company_member.dart';
@@ -140,10 +145,32 @@ class CurrentMemberNotifier extends AsyncNotifier<CompanyMember?> {
       return null;
     }
 
-    return ref.read(membersRepositoryProvider).getMemberByUser(
-          companyId: companyId,
-          userId: userId,
-        );
+    try {
+      final CompanyMember? member = await ref
+          .read(membersRepositoryProvider)
+          .getMemberByUser(companyId: companyId, userId: userId);
+      if (member != null) {
+        final JsonLocalCache? cache =
+            ref.read(jsonLocalCacheProvider).valueOrNull;
+        if (cache != null) {
+          unawaited(
+            saveCachedMember(cache, companyId: companyId, member: member),
+          );
+        }
+      }
+      return member;
+    } on Object {
+      // أوفلاين: العضوية المحفوظة (الدور والصلاحيات وuserId) كفاية عشان
+      // البيع يتسجل بورديته. ما بنستناش تحميل الكاش — لو لسه ما اتحمّلش
+      // الخطأ بيطلع زي الأول.
+      final JsonLocalCache? cache =
+          ref.read(jsonLocalCacheProvider).valueOrNull;
+      final CompanyMember? cached = cache == null
+          ? null
+          : loadCachedMember(cache, companyId: companyId, userId: userId);
+      if (cached == null) rethrow;
+      return cached;
+    }
   }
 
   Future<void> refresh() async {

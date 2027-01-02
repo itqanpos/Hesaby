@@ -763,6 +763,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           _isSubmitting = false;
           _serverFailure = SalesFailureType.storageFull;
         });
+      } on OfflineWriteException {
+        if (!mounted) return;
+        setState(() {
+          _isSubmitting = false;
+          _serverFailure = SalesFailureType.offlineNotReady;
+        });
       }
     }
   }
@@ -907,6 +913,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       setState(() {
         _isSubmitting = false;
         _serverFailure = SalesFailureType.storageFull;
+      });
+      return;
+    } on OfflineWriteException {
+      // مفيش سياق شركة/فرع على الجهاز: مفيش حاجة تتسجل عليها.
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _serverFailure = SalesFailureType.offlineNotReady;
       });
       return;
     }
@@ -1655,6 +1669,8 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
         L10n.current.couldNotReadTheDataTryAgain,
       SalesFailureType.serverOutOfDate =>
         L10n.current.theServerIsBehindTheAppTryAgain,
+      SalesFailureType.offlineNotReady =>
+        L10n.current.theAppNeedsOneOnlineOpen,
       SalesFailureType.storageFull =>
         L10n.current.theSaleWasNotSavedNoStorage,
       SalesFailureType.unknown => L10n.current.theSaleDidNotGoThroughTryAgain,

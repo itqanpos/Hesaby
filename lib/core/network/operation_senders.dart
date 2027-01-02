@@ -92,9 +92,78 @@ class SupabaseOperationSender implements PendingOperationSender {
       body: <String, Object?>{
         'p_company_id': op.companyId,
         'p_client_uuid': op.clientUuid,
-        'p_payload': op.payload,
+        'p_payload': await _withShiftAtSendTime(op),
       },
     );
+  }
+
+  /// بيملا `shift_id` الناقص في أرجل الدفع **وقت الإرسال**.
+  ///
+  /// البيعة اللي اتسجلت أوفلاين من غير وردية معروفة على الجهاز كانت بتوصل
+  /// السيرفر بلا `shift_id`، وحارس الوردية يرفضها `shift_required` وتفضل
+  /// عالقة في الطابور للأبد. هنا — وقت المزامنة والشبكة راجعة — بنسأل عن
+  /// الوردية المفتوحة الحالية ونحطها. لو لسه مفيش وردية، العملية تفضل زي ما
+  /// هي (والسيرفر يرفضها بوضوح، والكاشير يفتح وردية ويعيد المحاولة).
+  ///
+  /// الحمولة القديمة اللي فيها `payment_method` بس من غير `payments` بتفضل
+  /// زي ما هي: الـRPC بيرجع لـ`payment_method` + `paid_amount` وقتها.
+  Future<Map<String, dynamic>> _withShiftAtSendTime(
+    PendingOperation op,
+  ) async {
+    final Map<String, dynamic> payload =
+        Map<String, dynamic>.from(op.payload);
+    final Object? legsRaw = payload['payments'];
+    if (legsRaw is! List) return payload;
+
+    final List<Map<String, dynamic>> legs = <Map<String, dynamic>>[
+      for (final Object? leg in legsRaw)
+        if (leg is Map) Map<String, dynamic>.from(leg),
+    ];
+    final bool needsShift = legs.any(
+      (Map<String, dynamic> leg) =>
+          leg['payment_method'] == 'cash' &&
+          (leg['shift_id'] as String?)?.isNotEmpty != true,
+    );
+    if (!needsShift) return payload;
+
+    final String? shiftId = await _openShiftId(op.companyId);
+    if (shiftId == null) return payload;
+
+    payload['payments'] = <Map<String, dynamic>>[
+      for (final Map<String, dynamic> leg in legs)
+        if (leg['payment_method'] == 'cash' &&
+            (leg['shift_id'] as String?)?.isNotEmpty != true)
+          <String, dynamic>{...leg, 'shift_id': shiftId}
+        else
+          leg,
+    ];
+    return payload;
+  }
+
+  /// وردية **المستخدم الحالي** المفتوحة في الشركة، أو `null`.
+  ///
+  /// الفلترة بـ`user_id` مقصودة: الدرج بتاع الكاشير نفسه. وردية زميل تانية
+  /// كانت هتحوّل الفلوس لدرج غلط.
+  Future<String?> _openShiftId(String companyId) async {
+    final String? userId = _client.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) return null;
+    try {
+      final List<Map<String, dynamic>> rows = await _client
+          .from('shifts')
+          .select('id')
+          .eq('company_id', companyId)
+          .eq('user_id', userId)
+          .eq('status', 'open')
+          .order('opened_at', ascending: false)
+          .limit(1)
+          .timeout(const Duration(seconds: 8));
+      if (rows.isEmpty) return null;
+      final Object? id = rows.first['id'];
+      return id is String && id.isNotEmpty ? id : null;
+    } on Object catch (error) {
+      AppLogger.warning('OfflineSender: could not resolve the open shift: $error');
+      return null;
+    }
   }
 
   // ---------------------------------------------------------------------------

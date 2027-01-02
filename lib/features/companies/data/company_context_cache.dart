@@ -15,12 +15,16 @@
 import '../../../core/cache/json_local_cache.dart';
 import '../domain/entities/branch.dart';
 import '../domain/entities/company.dart';
+import '../domain/entities/company_member.dart';
 
 /// بادئة قايمة شركات المستخدم في [JsonLocalCache].
 const String companiesCachePrefix = 'companies';
 
 /// بادئة فروع شركة واحدة.
 const String branchesCachePrefix = 'branches';
+
+/// بادئة عضوية المستخدم في شركة واحدة (الدور والصلاحيات).
+const String memberCachePrefix = 'member';
 
 Future<void> saveCachedCompanies(
   JsonLocalCache cache, {
@@ -174,3 +178,74 @@ DateTime? _dateOrNull(Object? value) {
   if (raw == null || raw.isEmpty) return null;
   return DateTime.tryParse(raw);
 }
+
+// ---------------------------------------------------------------------------
+// عضوية المستخدم — الدور والصلاحيات وصلاحية الوردية
+// ---------------------------------------------------------------------------
+
+/// عضوية المستخدم محفوظة على الجهاز.
+///
+/// ليه: `currentMemberProvider` كانت قراءة شبكة صافية، فأوفلاين بترجع `null`.
+/// و`resolveCashShiftId` بتقرا منها `userId` — من غيره البيعة النقدية
+/// بتتسجل من غير `shift_id`، والسيرفر يرفضها وقت المزامنة بـ`shift_required`
+/// وتفضل عالقة في الطابور.
+Future<void> saveCachedMember(
+  JsonLocalCache cache, {
+  required String companyId,
+  required CompanyMember member,
+}) =>
+    cache.saveList(
+      prefix: memberCachePrefix,
+      companyId: companyId,
+      items: <Map<String, Object?>>[encodeCompanyMember(member)],
+    );
+
+CompanyMember? loadCachedMember(
+  JsonLocalCache cache, {
+  required String companyId,
+  required String userId,
+}) {
+  final List<Map<String, dynamic>>? rows = cache.loadList(
+    prefix: memberCachePrefix,
+    companyId: companyId,
+  );
+  if (rows == null || rows.isEmpty) return null;
+  final CompanyMember member = decodeCompanyMember(rows.first);
+  // عضوية مستخدم تاني ما تصلحش: الجهاز ممكن يتنقل بين حسابات.
+  if (member.userId != userId || member.id.isEmpty) return null;
+  return member;
+}
+
+Map<String, Object?> encodeCompanyMember(CompanyMember member) =>
+    <String, Object?>{
+      'id': member.id,
+      'company_id': member.companyId,
+      'user_id': member.userId,
+      'role': member.role,
+      'is_active': member.isActive,
+      'denied_permissions': member.deniedPermissions,
+      'display_name': member.displayName,
+      'email': member.email,
+      'phone': member.phone,
+      'rest_weekday': member.restWeekday,
+      'created_at': member.createdAt.toIso8601String(),
+      'updated_at': member.updatedAt.toIso8601String(),
+    };
+
+CompanyMember decodeCompanyMember(Map<String, dynamic> row) => CompanyMember(
+      id: (row['id'] as String?) ?? '',
+      companyId: (row['company_id'] as String?) ?? '',
+      userId: (row['user_id'] as String?) ?? '',
+      role: (row['role'] as String?) ?? 'member',
+      isActive: row['is_active'] != false,
+      deniedPermissions: (row['denied_permissions'] as List?)
+              ?.whereType<String>()
+              .toList(growable: false) ??
+          const <String>[],
+      displayName: row['display_name'] as String?,
+      email: row['email'] as String?,
+      phone: row['phone'] as String?,
+      restWeekday: (row['rest_weekday'] as num?)?.toInt(),
+      createdAt: _date(row['created_at']),
+      updatedAt: _date(row['updated_at']),
+    );

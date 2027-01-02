@@ -1112,6 +1112,9 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.serverOutOfDate =>
         'تعذّر حفظ التعديل، جرّب تاني. لو اتكرر كلّم المسؤول.',
+      SalesFailureType.offlineNotReady =>
+        'التطبيق لسه ما جهّزش بيانات الشركة على الجهاز. افتح التطبيق مرة '
+            'والنت شغال.',
       SalesFailureType.storageFull =>
         'مساحة التخزين على الجهاز اتملّت، والتعديل ما اتسجلش.',
       SalesFailureType.unknown =>

@@ -428,6 +428,9 @@ abstract class AppLocalizations {
 
   /// البيعة ما اتسجلتش على الجهاز: مساحة التخزين اتملّت.
   String get theSaleWasNotSavedNoStorage;
+
+  /// التطبيق لسه ما جهّزش بيانات الشركة على الجهاز.
+  String get theAppNeedsOneOnlineOpen;
   String get theSelectedBranchIsNotAvailablePickItAgain;
   String get theSelectedCustomerIsNotAvailablePickThemAgain;
   String get theSessionExpiredOrYouDoNotHavePermission;
