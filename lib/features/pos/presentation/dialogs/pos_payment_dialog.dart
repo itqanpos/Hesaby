@@ -19,7 +19,9 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/company_status_provider.dart';
+import '../../data/pos_sale_key_store.dart';
 import '../../domain/offline_stock_guard.dart';
+import '../../domain/pos_cart_fingerprint.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/domain/entities/sale_payment.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
@@ -374,8 +376,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       _serverFailure = null;
     });
 
-    // مفتاح واحد للسلة طول محاولات الدفع. بيتشال بعد ما البيعة تنجح.
-    _clientUuid ??= OfflineWriter.newClientUuid();
+    // مفتاح واحد للسلة طول محاولات الدفع — **ويفضل هو هو** لو التطبيق اتقفل
+    // أو الأندرويد قتل العملية بعد ما السيرفر كمّت البيعة وضاع الرد.
+    //
+    // المفتاح محفوظ على الجهاز مع بصمة السلة: نفس السلة (نفس الأصناف
+    // والكميات والأسعار والعميل والخصم) = نفس المفتاح، والسيرفر بيرجّع
+    // الفاتورة اللي اتكتبت بدل ما يكتب تانية. سلة اتغيّرت = مفتاح جديد،
+    // وده صح لأنها بيعة تانية.
+    _clientUuid ??= await _resolveClientUuid();
 
     final bool isOnline = ref.read(isOnlineProvider);
     if (!isOnline) {
@@ -384,6 +392,20 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
     }
 
     await _submitOnline(contextState: contextState, branchId: branchId);
+  }
+
+  /// مفتاح التكرار لسلة الدفع دي: المحفوظ لو البصمة مطابقة، وإلا جديد.
+  Future<String> _resolveClientUuid() async {
+    final String fingerprint = posCartFingerprint(ref.read(posCartProvider));
+    final PosSaleKey? saved = await PosSaleKeyStore.load();
+    if (saved != null && saved.fingerprint == fingerprint) {
+      return saved.clientUuid;
+    }
+    final String uuid = OfflineWriter.newClientUuid();
+    await PosSaleKeyStore.save(
+      PosSaleKey(clientUuid: uuid, fingerprint: fingerprint),
+    );
+    return uuid;
   }
 
   /// بترجّع `true` لو البيع يكمل. بتحذّر بس لما العميل عنده حد والرصيد
@@ -632,6 +654,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       final String? saleClientUuid = _clientUuid;
       _clientUuid = null;
       _serverLookupDone = false;
+      // البيعة اتأكدت: المفتاح خلص ومش هيتلزق ببيعة تالية.
+      await PosSaleKeyStore.clear();
       DataInvalidation.afterSale(ref);
       // البيع النقدي بيحط فلوس في الدرج. التنضيف اليدوي هنا كان بيغطي
       // `cashOverviewProvider` و`cashTransactionsProvider` بس، وسايب
@@ -898,6 +922,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
 
     // البيعة بقت في الطابور بمفتاحها، فأي محاولة جديدة للسلة دي هتلاقي نفسها.
     _serverLookupDone = false;
+    // المفتاح خلص: العملية نفسها في الطابور ومعاها الـuuid.
+    await PosSaleKeyStore.clear();
 
     if (appliedToBalance > 0 && _cart.customerId != null) {
       await OfflineWriter.enqueueCustomerPayment(
